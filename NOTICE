@@ -1,0 +1,33 @@
+Ray's Open Ultron
+Copyright 2026 Ray Fu (@raycfu)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is built on OpenJarvis (https://github.com/open-jarvis/OpenJarvis),
+used as a dependency (the "openjarvis" Python package, Apache License 2.0).
+Ultron's two brains run through OpenJarvis's engine layer (NIMEngine for NVIDIA
+Nemotron, OllamaEngine for the local model).
+
+OpenJarvis
+Copyright The OpenJarvis Authors and contributors.
+Developed at Hazy Research and the Scaling Intelligence Lab, Stanford University.
+Authors: Jon Saad-Falcon, Avanika Narayan, Robby Manihani, Tanvir Bhathal,
+Herumb Shandilya, Hakki Orhun Akengin, Gabriel Bo, Andrew Park, Matthew Hart,
+Caia Costello, Chuan Li, Christopher Re and Azalia Mirhoseini.
+Paper: "OpenJarvis: Personal AI, On Personal Devices", arXiv:2605.17172.
+
+Ideas credited to Open Ultron (https://github.com/codeWithNitish01/OpenUltron,
+Apache License 2.0, by Nitish): the "Ultron" voice assistant on top of OpenJarvis,
+the local-Whisper wake word approach with a list of common mishearings, the
+NVIDIA-free-key + local-Ollama fallback design and the ask-before-acting rule.
+No Open Ultron source code is copied into this repository.
+
+Third-party software used at runtime: three.js (MIT), Electron (MIT),
+faster-whisper (MIT) with OpenAI Whisper models (MIT), Ollama (MIT),
+FastAPI (MIT), icalendar (BSD), recurring-ical-events (LGPL-3.0, used as an
+unmodified library dependency).
+
+The Ultron face in face/renderer/face3d.mjs is an original design. It is not
+Marvel's Ultron and uses no Marvel or Disney artwork. "Ultron" is used as a
+nickname for the assistant. This project is not affiliated with or endorsed by
+Marvel, Disney, OpenJarvis, Stanford University, Open Ultron, NVIDIA or Fish Audio.

@@ -1,0 +1,19 @@
+{
+  "name": "ultron-face",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The floating red-and-black Ultron face (original design) for Ray's Open Ultron.",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron .",
+    "screenshots": "electron . --screenshots=../docs/screenshots",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

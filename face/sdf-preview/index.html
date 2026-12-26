@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ultron SDF face preview</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+    body.backdrop { background: radial-gradient(120% 90% at 30% 10%, #2b3340 0%, #141820 45%, #07080b 100%); }
+    #stage { position: absolute; top: 0; left: 0; width: 380px; height: 380px; }
+    #face { width: 100%; height: 100%; display: block; }
+    #panel { position: absolute; top: 390px; left: 14px; right: 14px; font: 11px/1.5 -apple-system, sans-serif; color: #bbb; }
+    body.shot #panel { display: none; }
+    button { margin: 2px; }
+  </style>
+</head>
+<body class="backdrop">
+  <div id="stage"><canvas id="face"></canvas></div>
+  <div id="panel">
+    <div>
+      <button data-s="idle">idle</button><button data-s="listening">listening</button>
+      <button data-s="thinking">thinking</button><button data-s="speaking">speaking</button>
+      <button id="angry">angry</button><button id="theme">jarvis</button><button id="bg">backdrop</button>
+    </div>
+    <div>Move the mouse to steer the gaze. <span id="perf"></span></div>
+  </div>
+  <script type="module">
+    import { createFace } from '../renderer/face_sdf.mjs';
+    const q = new URLSearchParams(location.search);
+    const shot = q.has('shot');
+    document.body.classList.toggle('shot', shot);
+    const face = createFace(document.getElementById('face'), { preserve: shot, theme: q.get('theme') || 'ultron', scale: q.get('scale') ? Number(q.get('scale')) : undefined });
+    window.__face = face;
+    let speakT = 0;
+    document.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { face.setState(b.dataset.s); });
+    document.getElementById('angry').onclick = () => face.setMood(face.state.angry ? 'calm' : 'angry');
+    let jar = false; document.getElementById('theme').onclick = () => { jar = !jar; face.setTheme(jar ? 'jarvis' : 'ultron'); };
+    document.getElementById('bg').onclick = () => document.body.classList.toggle('backdrop');
+    if (!shot) {
+      addEventListener('mousemove', (e) => face.setGaze((e.clientX - 190) / 190, (e.clientY - 190) / 190));
+      (function talk() { if (face.state.state === 'speaking') face.setAmplitude(Math.abs(Math.sin(performance.now() / 90)) * 0.9); requestAnimationFrame(talk); })();
+      let n = 0, t0 = performance.now();
+      (function fps() { n++; if (performance.now() - t0 > 1000) { document.getElementById('perf').textContent = `${n} fps, render scale ${face.scale}`; n = 0; t0 = performance.now(); } requestAnimationFrame(fps); })();
+    }
+  </script>
+</body>
+</html>

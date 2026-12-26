@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'sha256-Bufz0ylsvH5VX0RelLTkdCzDLj+JPhHmKTdEC0GXlzs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*; worker-src 'self' blob:">
+  <title>Ultron</title>
+  <link rel="stylesheet" href="renderer/style.css">
+  <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="face" aria-label="Ultron's face"></canvas>
+    <div id="state-chip" class="idle" aria-live="polite"></div>
+  </div>
+
+  <div id="hud">
+    <div id="status" title="Which brain answered last">
+      <span class="dot"></span><span id="brain-label">STARTING</span>
+      <span id="mic-label"></span>
+    </div>
+
+    <div id="caption" class="hidden" aria-live="polite"></div>
+
+    <div id="approval" class="hidden" role="alertdialog" aria-label="Ultron needs your yes">
+      <div class="title">ULTRON IS WAITING FOR YOUR YES</div>
+      <div id="approval-text"></div>
+      <div class="row">
+        <button id="approve-yes" class="danger">YES, DO IT</button>
+        <button id="approve-no">NO</button>
+      </div>
+    </div>
+
+    <div id="controls">
+      <button id="brief" title="Top 3 for today, plus everything you ignored">MORNING BRIEF</button>
+      <button id="good" class="icon" title="That answer was good">
+        <svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9h3zm2 9V10l4-7 1 .5c.6.3.9 1 .8 1.7L14 9h5a2 2 0 0 1 2 2.3l-1.2 6.6A2.5 2.5 0 0 1 17.3 20H9z"/></svg>
+      </button>
+      <button id="wrong" class="icon" title="That answer was wrong">
+        <svg viewBox="0 0 24 24"><path d="M17 13V4h3v9h-3zm-2-9v10l-4 7-1-.5c-.6-.3-.9-1-.8-1.7L10 15H5a2 2 0 0 1-2-2.3l1.2-6.6A2.5 2.5 0 0 1 6.7 4H15z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="renderer/app.mjs"></script>
+</body>
+</html>

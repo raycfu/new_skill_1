@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local runtimes, models and caches (big, machine-specific)
+.local/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+face/out/
+
+# your personal Ultron data (brain, tasks, feedback, reminders)
+data/
+!data/.keep
+
+# upstream projects cloned for study
+_upstream/
+
+.DS_Store
