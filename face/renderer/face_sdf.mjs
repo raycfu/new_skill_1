@@ -54,6 +54,9 @@ vec3 jawSpace(vec3 q){
   return q;
 }
 
+// sub-samples reuse the centre sample's AO and shadow
+bool gCheap = false; float gAOc = 1.0, gShc = 1.0;
+
 // glow terms written by map()
 float gEyeD, gGrooveD;
 float gBladeU;
@@ -153,6 +156,19 @@ float headSolid(vec3 q){
   float rr = length((q.xy - vec2(0.0, 0.10)) / vec2(0.62, 1.0));
   float cell = clamp(floor((rr - 0.70) / 0.075), 0.0, 3.0) * step(q.y, 0.02) * step(-0.72, q.y);
   plates += 0.006 * (3.0 - cell) * step(0.70, rr) * step(q.y, 0.02) * step(0.2, q.x);
+  // overlapping forehead side plates and jaw side plates (sit on top, small shadow gap at the seam)
+  float fplate = max(max(0.085 + 0.10 * (q.y - 0.25) - q.x, q.x - 0.21 - 0.16 * (q.y - 0.25)), 0.24 - q.y);
+  float jplate = max(max(0.24 - q.x, q.y + 0.56), -0.86 - q.y);
+  plates += 0.010 * smoothstep(0.004, -0.004, fplate) + 0.008 * smoothstep(0.004, -0.004, jplate);
+  // rivets
+  float rv = 1e3;
+  rv = min(rv, length(q.xy - vec2(0.17, -0.85)));
+  rv = min(rv, length(q.xy - vec2(0.06, -0.86)));
+  rv = min(rv, length(q.xy - vec2(0.30, -0.62)));
+  rv = min(rv, length(q.xy - vec2(0.49, -0.20)));
+  rv = min(rv, length(q.xy - vec2(0.15, 0.50)));
+  rv = min(rv, length(q.xy - vec2(0.27, 0.36)));
+  plates += 0.005 * smoothstep(0.011, 0.004, rv);
   d -= plates * smoothstep(0.05, 0.25, q.z);
 
   // side discs (temple "ears")
@@ -166,6 +182,11 @@ float headSolid(vec3 q){
 // engraved panel lines: shallow dark seams (no glow)
 float seams(vec3 q){
   float s = 1e3;
+  // fine etched lines on the larger plates
+  s = min(s, seg2(q.xy, vec2(0.36, -0.12), vec2(0.50, -0.14)) - 0.0018);
+  s = min(s, seg2(q.xy, vec2(0.33, -0.18), vec2(0.47, -0.21)) - 0.0018);
+  s = min(s, seg2(q.xy, vec2(0.11, 0.36), vec2(0.19, 0.60)) - 0.0018);
+  s = min(s, seg2(q.xy, vec2(0.06, -0.92), vec2(0.20, -0.86)) - 0.0018);
 
   return s;
 }
@@ -173,33 +194,35 @@ float seams(vec3 q){
 // glowing groove lines (cut deep enough to reveal the core)
 float grooves(vec3 q){
   // glowing seams across the face: keel line, under-eye blades, cheek panel
-  float gf = max(abs(q.x) - 0.006, max(-0.50 - q.y, q.y - 0.12));
-  gf = min(gf, seg2(q.xy, vec2(0.10, -0.075), vec2(0.43, -0.03)) - 0.006);
-  gf = min(gf, seg2(q.xy, vec2(0.52, -0.28), vec2(0.21, -0.64)) - 0.006);
+  float gf = max(abs(q.x) - 0.0052, max(-0.50 - q.y, q.y - 0.12));
+  gf = min(gf, seg2(q.xy, vec2(0.10, -0.075), vec2(0.43, -0.03)) - 0.0052);
+  gf = min(gf, seg2(q.xy, vec2(0.52, -0.28), vec2(0.21, -0.64)) - 0.0052);
   // centre crest light line
-  float g = min(gf, max(abs(q.x) - 0.0075, max(0.24 - q.y, q.y - 1.25)));
+  float g = min(gf, max(abs(q.x) - 0.005, max(0.24 - q.y, q.y - 1.25)));
   // forehead chevron feathers
   // seams between every plate
   g = min(g, max(abs(q.x - 0.085 - 0.10 * (q.y - 0.25)) - 0.005, 0.22 - q.y));    // forehead channels beside the crest
-  g = min(g, max(abs(q.x - 0.21 - 0.16 * (q.y - 0.25)) - 0.005, 0.24 - q.y));
-  g = min(g, max(abs(q.x - 0.34 - 0.20 * (q.y - 0.25)) - 0.005, 0.20 - q.y));
+  g = min(g, max(abs(q.x - 0.21 - 0.16 * (q.y - 0.25)) - 0.0052, 0.24 - q.y));
+  g = min(g, max(abs(q.x - 0.34 - 0.20 * (q.y - 0.25)) - 0.0052, 0.20 - q.y));
   vec3 se = q - vec3(EYE_C.x, gEyeY, 0.0); se.xy = rot2(se.xy, gEyeA);
-  g = min(g, abs(eyePoly(se.xy, 1.0) - 0.030) - 0.005);                          // ring around each eye
-  g = min(g, abs(q.y + 0.80) - 0.005);                                             // jaw plate seam
-  g = min(g, max(abs(q.x - 0.115) - 0.005, q.y + 0.70));                           // jaw segments
-  g = min(g, max(abs(q.x - 0.24) - 0.005, max(q.y + 0.56, -0.85 - q.y)));         // jaw side seam
+  g = min(g, abs(eyePoly(se.xy, 1.0) - 0.030) - 0.0052);                          // ring around each eye
+  g = min(g, abs(q.y + 0.80) - 0.0052);                                             // jaw plate seam
+  g = min(g, max(abs(q.x - 0.115) - 0.0052, q.y + 0.70));                           // jaw segments
+  g = min(g, max(abs(q.x - 0.24) - 0.0052, max(q.y + 0.56, -0.85 - q.y)));         // jaw side seam
   // cheek feathers, concentric with the jaw line
   float r = length((q.xy - vec2(0.0, 0.10)) / vec2(0.62, 1.0));
-  float lr = abs(mod(r - 0.70, 0.075) - 0.0375) * 0.62 - 0.0075;
+  float lr = abs(mod(r - 0.70, 0.075) - 0.0375) * 0.62 - 0.0045;
   g = min(g, max(lr, max(max(0.70 - r, r - 0.93), max(max(-0.66 - q.y, q.y - 0.02), 0.2 - q.x))));
-  g = min(g, seg2(q.xy, vec2(0.455, -0.02), vec2(0.285, -0.585)) - 0.007); // tear line from the eye
+  g = min(g, seg2(q.xy, vec2(0.455, -0.02), vec2(0.285, -0.585)) - 0.0055); // tear line from the eye
   g = min(g, max(abs(q.x) - 0.0055, abs(q.y + 0.88) - 0.10));              // chin line
-  g = min(g, seg2(q.xy, vec2(0.0, -0.52), vec2(0.13, -0.60)) - 0.0045);    // upper lip chevron
+  g = min(g, seg2(q.xy, vec2(0.0, -0.52), vec2(0.13, -0.60)) - 0.0055);    // upper lip chevron
   return g;
 }
 
 float headAt(vec3 q, out float coreD){
   float d0 = headSolid(q);
+  // grooves and seams only cut inward: far from the surface they can't matter
+  if (d0 > 0.02){ coreD = d0 + 0.013; gGrooveD = min(gGrooveD, d0 + 0.04); return d0; }
   float front = 0.12 - q.z;                       // keep face lines on the face
   float g = max(grooves(q), front);
   float ring = abs(length(q.yz - vec2(0.14, -0.12)) - 0.135) - 0.005;
@@ -212,8 +235,8 @@ float headAt(vec3 q, out float coreD){
   sm = min(sm, max(abs(dot(cq, normalize(vec3(1.0, 0.0, 0.25))) - 0.30) - 0.0035, 0.25 - cq.y));
   sm = min(sm, max(abs(dot(cq, normalize(vec3(0.0, 1.0, -0.9))) - 0.12) - 0.0035, cq.x - 0.30));
   float shell = smax(d0, -max(g, -d0 - 0.09), 0.004);
-  shell = max(shell, -max(sm, -d0 - 0.012));
-  coreD = d0 + 0.045;
+  shell = max(shell, -max(sm, -d0 - 0.007));
+  coreD = d0 + 0.013;
   float crestCore = max(abs(q.x) - 0.004, sdEll(q - vec3(0.0, 0.20, -0.22), vec3(0.70, 0.95, 0.80)) + 0.014);
   coreD = min(coreD, max(crestCore, 0.26 - q.y));
   return shell;
@@ -224,6 +247,16 @@ float map(vec3 p){
   float coreU, coreL;
   float d = 1e3, core = 1e3;
   float jawOff = gJaw;
+  // cheap bound around the whole head (not the blades): skip the sculpt when far away
+  float hb = sdEll(q - vec3(0.0, 0.06, -0.04), vec3(0.72, 1.24, 0.92));
+  if (hb > 0.06){
+    gGrooveD = min(gGrooveD, hb + 0.04);
+    float bu0;
+    float bl0 = blades(q, bu0);
+    vec3 e0 = q - vec3(EYE_C.x + 0.02, gEyeY, 0.455);
+    gEyeD = min(gEyeD, length(e0) - 0.1);
+    return min(hb - 0.02, bl0);
+  }
   if (q.y > MOUTH_Y - 0.06 - jawOff) {
     float du = headAt(q, coreU);
     du = max(du, MOUTH_Y - q.y);
@@ -284,7 +317,7 @@ float matAt(vec3 p, out vec2 eyeUV, out float side){
   if (min(core, throat) < sh - 0.002 && min(core, throat) < 0.01 && !gapSide) return 2.0;
   float tipM = clamp(q.x / 0.19, 0.0, 1.0);
   float slotM = max(abs(mq.y + 0.035 * tipM * tipM) - (0.009 + jawOff * 0.5) * (1.0 - tipM * tipM), q.x - 0.19);
-  if (slotM < 0.003 && mq.z < 0.1) return 7.0;
+  if (slotM < 0.003 && mq.z < -0.012) return 7.0;
   float bx = mod(q.x + 0.021, 0.042) - 0.021;
   // chrome trim: crown blade, cheekbones, ear discs
   vec3 b = qq - vec3(0.215, gBrowY, 0.505); b.xy = rot2(b.xy, gBrowA); b.yz = rot2(b.yz, 0.30);
@@ -299,6 +332,11 @@ float matAt(vec3 p, out vec2 eyeUV, out float side){
 }
 
 vec3 calcNormal(vec3 p){
+  if (gCheap){
+    const float e = 0.0012;
+    float d0 = map(p);
+    return normalize(vec3(map(p + vec3(e, 0.0, 0.0)), map(p + vec3(0.0, e, 0.0)), map(p + vec3(0.0, 0.0, e))) - d0);
+  }
   const vec2 k = vec2(1.0, -1.0);
   const float h = 0.0012;
   return normalize(k.xyy * map(p + k.xyy * h) + k.yyx * map(p + k.yyx * h) + k.yxy * map(p + k.yxy * h) + k.xxx * map(p + k.xxx * h));
@@ -316,10 +354,10 @@ float calcAO(vec3 p, vec3 n){
 
 float softShadow(vec3 ro, vec3 rd){
   float res = 1.0, t = 0.02;
-  for (int i = 0; i < 14; i++){
+  for (int i = 0; i < 10; i++){
     float h = map(ro + rd * t);
     res = min(res, 9.0 * h / t);
-    t += clamp(h, 0.02, 0.12);
+    t += clamp(h, 0.03, 0.15);
     if (res < 0.02 || t > 1.2) break;
   }
   return clamp(res, 0.0, 1.0);
@@ -342,16 +380,17 @@ vec3 envMap(vec3 r, float rough){
   col += vec3(0.95, 0.97, 1.0) * smoothstep(0.035 + w, 0.0, abs(abs(az) - 1.95)) * smoothstep(-0.5, 0.2, r.y) * (1.0 - smoothstep(0.8, 0.95, r.y)) * 2.6;
   // three thin front strips: sharp streaks across curved plates
   for (int i = 0; i < 5; i++){
-    float sa = -1.0 + float(i) * 0.5;
-    float st = smoothstep(0.010 + w, 0.0, abs(azf - sa) - 0.002) * step(0.0, r.z) * smoothstep(-0.7, -0.3, r.y) * (1.0 - smoothstep(0.5, 0.8, r.y));
-    col += vec3(1.0) * st * (i == 2 ? 1.0 : 2.2);
+    float sa = -1.0 + float(i) * 0.5 + 0.35 * r.y * (float(i) - 2.0) * 0.5;   // bowed strips: reflections follow the curvature
+    float dd = (azf - sa) / (0.045 + w);
+    float st = exp(-dd * dd) * step(0.0, r.z) * smoothstep(-0.75, -0.25, r.y) * (1.0 - smoothstep(0.35, 0.8, r.y));
+    col += vec3(1.0) * st * (i == 2 ? 0.45 : 1.1);
   }
   // one thin low card so the jaw catches an edge
   col += vec3(0.9) * smoothstep(0.015 + w, 0.0, abs(r.y + 0.35) - 0.008) * smoothstep(1.0, 0.5, abs(azf)) * step(0.0, r.z) * 1.4;
   // the warm red internal light, reflected everywhere below the eyes
-  col += uEnvTint * 0.015 * smoothstep(0.0, -0.8, r.y);
+  col += uEnvTint * 0.005 * smoothstep(0.0, -0.8, r.y);
   float hz = exp(-pow((r.y + 0.15) / (0.05 + rough * 0.25), 2.0));
-  col += uEnvTint * hz * 0.12;
+  col += uEnvTint * hz * 0.04;
   return col;
 }
 
@@ -388,15 +427,21 @@ vec3 shadeHead(vec3 pw, vec3 ph, vec3 rdw, mat3 toWorld, float gd){
 
   if (mat > 6.5){
     // inside the mouth slot: dark, lit softly from within
-    return uCol * (0.35 + 2.2 * uAmp * uSpeak) * energy + uHot * uAmp * uSpeak * 0.6;
+    float taperM = 1.0 - pow(clamp(abs(ph.x) / 0.19, 0.0, 1.0), 1.5);
+    return (uCol * (0.30 + 2.0 * uAmp * uSpeak) * energy + uHot * uAmp * uSpeak * 0.6 * taperM) * taperM;
   }
   if (mat > 1.5 && mat < 2.5){
     // the glowing core seen through the grooves
-    float flow = 0.7 + 0.3 * sin(ph.y * 14.0 - uTime * 3.0 + abs(ph.x) * 6.0);
-    vec3 c = mix(uCol, uHot, 0.25) * 4.0 * energy * flow;
+    float flow = 0.75 + 0.25 * sin(ph.y * 14.0 - uTime * 3.0 + abs(ph.x) * 6.0);
+    vec3 qc = vec3(abs(ph.x), ph.y, ph.z);
+    if (qc.y < MOUTH_Y) qc = jawSpace(qc);
+    float gc = grooves(qc);
+    float hotLine = smoothstep(-0.0028, -0.0050, gc);          // white-hot centre of each seam
+    vec3 c = uCol * 5.5 * energy * flow + uHot * hotLine * 2.2 * energy;
     float mouth = smoothstep(-0.55, -0.66, ph.y) * smoothstep(-0.80, -0.68, ph.y);
-    c = mix(c, uCol * 1.6 * energy, mouth * (1.0 - uAmp * uSpeak));
-    c += uHot * mouth * 2.0 * uAmp * uSpeak;
+    float taper = 1.0 - pow(clamp(abs(ph.x) / 0.19, 0.0, 1.0), 1.5);
+    c = mix(c, uCol * 1.6 * energy * taper, mouth * (1.0 - uAmp * uSpeak));
+    c += uHot * mouth * 2.0 * uAmp * uSpeak * taper * taper;
     return c;
   }
 
@@ -412,22 +457,24 @@ vec3 shadeHead(vec3 pw, vec3 ph, vec3 rdw, mat3 toWorld, float gd){
   else if (mat > 4.5){ rough = 0.09; f0 = vec3(0.80, 0.81, 0.84); base = vec3(0.0); }           // brow
   else if (mat > 3.5){ rough = 0.3; f0 = vec3(0.25); base = vec3(0.0); }                     // grille
   else { rough = 0.075; f0 = vec3(0.90, 0.91, 0.94); base = vec3(0.0); }                     // polished silver chrome
-  rough = clamp(rough + (scr - 0.5) * 0.02 + streak * 0.03, 0.03, 1.0);
+  rough = clamp(rough + (scr - 0.5) * 0.01, 0.085, 1.0);
 
-  float ao = calcAO(ph, nh);
+  float ao = gCheap ? gAOc : calcAO(ph, nh);
+  if (!gCheap) gAOc = ao;
   vec3 col = vec3(0.0);
   float nv = max(dot(n, v), 1e-3);
   vec3 F = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
 
   // environment reflection
   vec3 r = reflect(rdw, n);
-  col += envMap(r, rough) * F * ao;
+  col += envMap(r, rough) * F * ao * mix(0.55, 1.0, ao);
 
   // key light (top-left softbox) with GGX + soft shadow
   vec3 L = normalize(vec3(-0.55, 0.8, 0.65));
   vec3 Lh = transpose(toWorld) * L;
   float nl = max(dot(n, L), 0.0);
-  float sh = nl > 0.0 ? softShadow(ph + nh * 0.004, Lh) : 0.0;
+  float sh = gCheap ? gShc : (nl > 0.0 ? softShadow(ph + nh * 0.004, Lh) : 0.0);
+  if (!gCheap) gShc = sh;
   vec3 hv = normalize(L + v);
   float a2 = rough * rough * rough * rough;
   float nh2 = max(dot(n, hv), 0.0);
@@ -435,7 +482,7 @@ vec3 shadeHead(vec3 pw, vec3 ph, vec3 rdw, mat3 toWorld, float gd){
   float k = (rough + 1.0) * (rough + 1.0) / 8.0;
   float G = nl / (nl * (1.0 - k) + k) * nv / (nv * (1.0 - k) + k);
   vec3 Fl = f0 + (1.0 - f0) * pow(1.0 - max(dot(hv, v), 0.0), 5.0);
-  col += (D * G * Fl / (4.0 * nl * nv + 1e-3)) * nl * sh * vec3(1.0, 0.97, 0.95) * 2.2;
+  col += (D * G * Fl / (4.0 * nl * nv + 1e-3)) * nl * sh * vec3(1.0, 0.97, 0.95) * 2.2 * ao * ao;
   col += base * nl * sh;
 
   // coloured rim lights from behind, both sides
@@ -445,20 +492,20 @@ vec3 shadeHead(vec3 pw, vec3 ph, vec3 rdw, mat3 toWorld, float gd){
     float nlr = max(dot(n, Lr), 0.0);
     float nhr = max(dot(n, hr), 0.0);
     float Dr = a2 / (PI * pow(nhr * nhr * (a2 - 1.0) + 1.0, 2.0));
-    col += uEnvTint * Dr * nlr * 0.08 * (i == 0 ? 1.0 : 0.7) * ao;
-    col += uEnvTint * pow(1.0 - nv, 6.0) * nlr * 1.1;
+    col += uEnvTint * min(Dr, 40.0) * nlr * 0.03 * (i == 0 ? 1.0 : 0.7) * ao * ao;
+    col += uEnvTint * pow(1.0 - nv, 6.0) * nlr * 0.6;
   }
 
   // red light spilling out of nearby grooves and eyes onto the metal
   // light leaking onto mirror chrome is weak (no diffuse), so keep spill subtle on silver
-  float spillK = (mat < 0.5 || mat > 4.5) ? 0.55 : 1.0;
-  col += uCol * exp(-gd * 110.0) * 0.30 * energy * ao * spillK;
+  float spillK = (mat < 0.5 || mat > 4.5) ? 0.18 : 1.0;
+  col += uCol * exp(-gd * 140.0) * 0.30 * energy * ao * spillK;
   vec3 qe = vec3(abs(ph.x), ph.y, ph.z) - vec3(EYE_C.x, gEyeY, 0.47);
-  col += uCol * exp(-length(qe * vec3(0.6, 1.4, 1.0)) * 16.0) * 1.4 * energy * (0.5 + 0.5 * gOpen) * spillK;
+  col += uCol * exp(-length(qe * vec3(0.6, 1.4, 1.0)) * 18.0) * 1.1 * energy * (0.5 + 0.5 * gOpen) * spillK;
   // the centre of the face glows warmest
-  col += uCol * exp(-length(vec3(ph.x * 1.4, ph.y + 0.12, ph.z - 0.45)) * 6.0) * 0.16 * energy * ao * spillK;
+  col += uCol * exp(-length(vec3(ph.x * 1.4, ph.y + 0.12, ph.z - 0.45)) * 6.0) * 0.10 * energy * ao * spillK;
   // up-light from the mouth while speaking
-  col += uCol * exp(-length(vec3(ph.x, ph.y - MOUTH_Y, ph.z - 0.5)) * 9.0) * uAmp * uSpeak * 1.2 * mix(spillK, 1.0, 0.4);
+  col += uCol * exp(-length(vec3(ph.x, ph.y - MOUTH_Y, ph.z - 0.5)) * 9.0) * uAmp * uSpeak * 0.5 * spillK;
 
   if (mat > 5.5){
     col += uCol * exp(-gBladeU * 16.0) * 1.3 * energy;
@@ -476,12 +523,82 @@ vec3 shadeHead(vec3 pw, vec3 ph, vec3 rdw, mat3 toWorld, float gd){
   return col;
 }
 
+// ---------- per-frame globals ----------
+vec3 gRo; mat3 gToWorld, gToHead; vec3 gRoh; float gPx;
+
+// one sub-pixel sample of the head: rgb (premultiplied over transparent) and coverage
+// edge = 1 when the sample sits on a silhouette or a seam (needs supersampling)
+vec4 headSample(vec2 uv, float tStart, int maxSteps, out float edge, out float depth, out vec3 glowOut){
+  edge = 0.0; depth = 50.0; glowOut = vec3(0.0);
+  vec3 rd = normalize(vec3(uv, -FOCAL));
+  vec3 rdh = gToHead * rd;
+  vec3 bR = vec3(1.02, 1.50, 1.0);
+  vec3 o = gRoh / bR, dd2 = rdh / bR;
+  float A = dot(dd2, dd2), B = dot(o, dd2), C = dot(o, o) - 1.0;
+  float disc = B * B - A * C;
+  if (disc <= 0.0) return vec4(0.0);
+  float sq = sqrt(disc);
+  float t0 = max((-B - sq) / A, 0.0), t1 = (-B + sq) / A;
+  float tt = max(t0, tStart);
+  bool hit = false;
+  float dmin = 1e3, tmin = 0.0;
+  float eg = 0.0, gg = 0.0, gw = 0.0;
+  for (int i = 0; i < maxSteps; i++){
+    vec3 p = gRoh + rdh * tt;
+    gEyeD = 1e3; gGrooveD = 1e3;
+    float d = map(p);
+    float stepL = max(d, 0.004);
+    eg += exp(-gEyeD * 48.0) * stepL;
+    gg += exp(-gGrooveD * 170.0) * stepL;          // tight, hot layer
+    gw += exp(-gGrooveD * 28.0) * stepL;           // soft, wide layer
+    if (d < dmin){ dmin = d; tmin = tt; }
+    if (d < 0.0005 * tt){ hit = true; break; }
+    tt += d * 0.95;
+    if (tt > t1) break;
+  }
+  float energy = (0.8 + 0.2 * sin(uTime * 1.3)) * (1.0 + 0.5 * uListen + 0.6 * uAmp * uSpeak + 0.6 * uAngry) * uFlicker;
+  glowOut = uCol * (eg * 3.6 * (0.4 + 0.6 * gOpen) + gg * 0.30 + gw * 0.004) * energy;
+  glowOut += uHot * (eg * eg * 1.5 * gOpen + gg * gg * 0.6) * energy;
+  vec3 col = vec3(0.0);
+  float pixW = 1.6 * gPx / FOCAL;
+  float a = 0.0;
+  if (hit || dmin < pixW * tmin){
+    float th = hit ? tt : tmin;
+    vec3 ph = gRoh + rdh * th;
+    if (!hit){ gEyeD = 1e3; gGrooveD = 1e3; map(ph); }   // on a hit, the last march step already filled these
+    float gd = gGrooveD;
+    vec3 pw = gToWorld * ph + uHeadPos;
+    vec3 hc = shadeHead(pw, ph, rd, gToWorld, gd);
+    a = hit ? 1.0 : clamp(1.0 - dmin / (pixW * tmin), 0.0, 1.0);
+    col = hc * a + col;
+    depth = th;
+    if (!hit || gd < pixW * th * 1.2) edge = 1.0;
+  } else if (dmin < pixW * tmin * 2.0) { edge = 1.0; depth = tmin; }
+  return vec4(col, a);
+}
+
+vec3 agxContrast(vec3 x){ vec3 x2 = x * x; vec3 x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232; }
+// AgX filmic tone mapping with a punchy look: smooth highlight roll-off, no clipping
+vec3 agxTonemap(vec3 c){
+  const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 Mi = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  const float mn = -12.47393, mx = 4.026069;
+  c = M * c;
+  c = clamp(log2(max(c, vec3(1e-10))), mn, mx);
+  c = (c - mn) / (mx - mn);
+  c = agxContrast(c);
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = pow(max(c, 0.0), vec3(1.30));
+  c = l + 1.2 * (c - l);
+  c = Mi * c;
+  return clamp(c, 0.0, 1.0);
+}
+
 void main(){
   vec2 frag = gl_FragCoord.xy;
   vec2 uv = (frag - 0.5 * uRes) / uRes.y * 2.0;   // -1..1 vertically
   float t = uTime;
 
-  // per-pixel constants for the animated shape
   gBrowA = 0.30 + uAngry * 0.24;
   gBrowY = 0.14 - uAngry * 0.04;
   gEyeA  = 0.21 + uAngry * 0.13;
@@ -489,138 +606,109 @@ void main(){
   gJaw   = uSpeak * uAmp * 0.095;
   gOpen  = clamp((1.0 + 0.25 * uListen - 0.45 * uAngry) * (1.0 - uBlink), 0.0, 1.4);
 
-  // camera
-  vec3 ro = vec3(0.0, 0.0, 4.4);
-  vec3 rd = normalize(vec3(uv, -FOCAL));
-
-  // head transform
+  gRo = vec3(0.0, 0.0, 4.4);
   float cy = cos(uHeadRot.x), sy = sin(uHeadRot.x);
   float cp = cos(uHeadRot.y), sp = sin(uHeadRot.y);
   float cr = cos(uHeadRot.z), sr = sin(uHeadRot.z);
   mat3 Ry = mat3(cy, 0.0, -sy,  0.0, 1.0, 0.0,  sy, 0.0, cy);
   mat3 Rx = mat3(1.0, 0.0, 0.0,  0.0, cp, sp,  0.0, -sp, cp);
   mat3 Rz = mat3(cr, sr, 0.0,  -sr, cr, 0.0,  0.0, 0.0, 1.0);
-  mat3 toWorld = Ry * Rx * Rz;
-  mat3 toHead = transpose(toWorld);
-  vec3 roh = toHead * (ro - uHeadPos);
-  vec3 rdh = toHead * rd;
+  gToWorld = Ry * Rx * Rz;
+  gToHead = transpose(gToWorld);
+  gRoh = gToHead * (gRo - uHeadPos);
+  gPx = 2.0 / uRes.y;
+  float px = gPx;
 
-  // ---------- background: halo ring, ripples, particles ----------
+  // ---------- background: refined HUD ring, ripples, embers ----------
   vec3 bg = vec3(0.0);
   float r = length(uv - vec2(0.0, 0.02));
   float ang = atan(uv.y, uv.x);
   float ringR = 0.90;
-  float px = 2.0 / uRes.y;
   float rot = t * 0.06;
-  float arcs = step(0.5, fract((ang + rot) / (2.0 * PI) * 6.0 + 0.1)) * step(0.12, fract((ang + rot) / (2.0 * PI) * 6.0));
-  float thin = smoothstep(px * 1.2, 0.0, abs(r - ringR));
-  float thick = smoothstep(px * 2.5, 0.0, abs(r - ringR - 0.035) - 0.004) * arcs;
-  float tickA = fract((ang - rot * 0.5) / (2.0 * PI) * 72.0);
-  float ticks = smoothstep(px * 1.5, 0.0, abs(tickA - 0.5) / 72.0 * 2.0 * PI * r - 0.0015) * step(abs(r - 0.93), 0.012);
-  float major = step(0.5, fract((ang - rot * 0.5) / (2.0 * PI) * 8.0 + 0.04)) ;
-  ticks *= mix(0.45, 1.0, major);
-  float halo = (thin * 0.10 + thick * 0.10 + ticks * 0.22) * uHalo;
-  halo *= 0.75 + 0.25 * sin(t * 1.3) + 0.5 * uAngry;
-  // ripples while listening
+  float segF = (ang + rot) / (2.0 * PI) * 9.0;
+  float arcs = step(0.18, fract(segF)) * step(fract(segF), 0.62) * (0.35 + 0.65 * hash12(vec2(floor(segF), 3.0)));
+  float thin = smoothstep(px * 0.9, 0.0, abs(r - ringR)) * 0.6;
+  float thick = smoothstep(px * 1.2, 0.0, abs(r - ringR - 0.03) - 0.0015) * arcs;
+  float tickA = fract((ang - rot * 0.5) / (2.0 * PI) * 120.0);
+  float ticks = smoothstep(px * 1.0, 0.0, abs(tickA - 0.5) / 120.0 * 2.0 * PI * r - 0.0006) * step(abs(r - 0.94), 0.008);
+  float major = step(0.6, fract((ang - rot * 0.5) / (2.0 * PI) * 12.0 + 0.04));
+  ticks *= mix(0.3, 1.0, major);
+  float halo = (thin * 0.10 + thick * 0.16 + ticks * 0.20) * uHalo;
+  halo *= 0.8 + 0.2 * sin(t * 1.3) + 0.4 * uAngry;
   for (int i = 0; i < 3; i++){
     float ph = fract(t * 0.6 + float(i) / 3.0);
     float rr = 0.55 + ph * 0.6;
-    halo += smoothstep(px * 2.0, 0.0, abs(r - rr)) * (1.0 - ph) * uListen * 0.9;
+    halo += smoothstep(px * 1.4, 0.0, abs(r - rr)) * (1.0 - ph) * uListen * 0.7;
   }
-  // thinking: a rotating sweep on the ring
   float sweepA = mod(ang + t * 2.6, 2.0 * PI);
-  halo += smoothstep(px * 3.0, 0.0, abs(r - ringR) - 0.006) * exp(-sweepA * 2.5) * uThink * 2.5;
-  // soft ambient bloom behind the head
+  halo += smoothstep(px * 2.0, 0.0, abs(r - ringR) - 0.003) * exp(-sweepA * 2.5) * uThink * 2.2;
   float back = exp(-pow(length((uv - vec2(0.0, 0.05)) * vec2(1.35, 1.0)) / 0.55, 2.0));
-  bg += uCol * back * (0.15 + 0.04 * sin(t * 1.3) + 0.06 * uAmp * uSpeak + 0.05 * uAngry);
+  bg += uCol * back * (0.09 + 0.03 * sin(t * 1.3) + 0.05 * uAmp * uSpeak + 0.04 * uAngry);
   bg += uCol * halo;
-  // sparse drifting particles
+  // embers: few and small; the rare near ones are soft and out of focus
   for (int i = 0; i < 2; i++){
-    float sc = 9.0 + float(i) * 7.0;
-    vec2 g = uv * sc - vec2(0.0, t * (0.25 + 0.15 * float(i))) + float(i) * 13.1;
+    float sc = 7.0 + float(i) * 8.0;
+    vec2 g = uv * sc - vec2(0.0, t * (0.22 + 0.14 * float(i))) + float(i) * 13.1;
     vec2 id = floor(g);
     float h = hash12(id + float(i) * 7.7);
-    if (h > 0.74){
-      vec2 o = vec2(hash12(id + 3.1), hash12(id + 9.4)) * 0.7 + 0.15;
-      o += 0.12 * vec2(sin(t * 0.7 + h * 30.0), cos(t * 0.5 + h * 20.0));
+    if (h > 0.84){
+      vec2 o = vec2(hash12(id + 3.1), hash12(id + 9.4)) * 0.6 + 0.2;
+      o += 0.10 * vec2(sin(t * 0.7 + h * 30.0), cos(t * 0.5 + h * 20.0));
       float dd = length(fract(g) - o);
-      float tw = 0.5 + 0.5 * sin(t * 2.0 + h * 50.0);
+      float tw = 0.55 + 0.45 * sin(t * 2.0 + h * 50.0);
       float fade = smoothstep(1.1, 0.55, length(uv * vec2(1.2, 0.85)));
-      bg += mix(uCol, uHot, h * 0.7) * smoothstep(0.05 + 0.05 * h, 0.0, dd) * tw * fade * 1.3 * (0.9 + 0.6 * uAmp * uSpeak + 0.4 * uThink);
+      bool near = i == 0 && h > 0.965;
+      float spot = near ? smoothstep(0.16, 0.0, dd) * 0.22 : smoothstep(0.022 + 0.12 * (h - 0.84), 0.0, dd);
+      bg += mix(uCol, uHot, 0.3 + 0.5 * fract(h * 7.0)) * spot * tw * fade * (0.8 + 0.5 * uAmp * uSpeak + 0.3 * uThink);
     }
   }
-
   bg *= smoothstep(1.0, 0.9, max(abs(uv.x), abs(uv.y)));
 
-  // ---------- raymarch the head inside its bounding ellipsoid ----------
-  vec3 bR = vec3(1.02, 1.50, 1.0);
-  vec3 bc = vec3(0.0, 0.0, 0.0);
-  vec3 o = (roh - bc) / bR, dd2 = rdh / bR;
-  float A = dot(dd2, dd2), B = dot(o, dd2), C = dot(o, o) - 1.0;
-  float disc = B * B - A * C;
-  vec3 col = bg;
-  float alpha = 0.0;
-  vec3 glow = vec3(0.0);
-  if (disc > 0.0){
-    float sq = sqrt(disc);
-    float t0 = max((-B - sq) / A, 0.0), t1 = (-B + sq) / A;
-    float tt = t0;
-    bool hit = false;
-    float dmin = 1e3, tmin = 0.0;
-    float eg = 0.0, gg = 0.0;
-    for (int i = 0; i < 96; i++){
-      vec3 p = roh + rdh * tt;
-      gEyeD = 1e3; gGrooveD = 1e3;
-      float d = map(p);
-      float stepL = max(d, 0.004);
-      eg += exp(-gEyeD * 30.0) * stepL;
-      gg += exp(-gGrooveD * 130.0) * stepL;
-      if (d < dmin){ dmin = d; tmin = tt; }
-      if (d < 0.0008 * tt){ hit = true; break; }
-      tt += d * 0.92;
-      if (tt > t1) break;
-    }
-    float energy = (0.8 + 0.2 * sin(t * 1.3)) * (1.0 + 0.5 * uListen + 0.6 * uAmp * uSpeak + 0.6 * uAngry) * uFlicker;
-    glow = uCol * (eg * 4.2 * (0.4 + 0.6 * gOpen) + gg * 0.65) * energy;
-    glow += uHot * eg * eg * 1.5 * energy * gOpen;
-    float pixW = 1.6 * px / FOCAL;               // pixel footprint per unit distance
-    if (hit || dmin < pixW * tmin){
-      float th = hit ? tt : tmin;
-      vec3 ph = roh + rdh * th;
-      gEyeD = 1e3; gGrooveD = 1e3;
-      map(ph);
-      vec3 pw = toWorld * ph + uHeadPos;
-      vec3 hc = shadeHead(pw, ph, rd, toWorld, gGrooveD);
-      float cov = hit ? 1.0 : clamp(1.0 - dmin / (pixW * tmin), 0.0, 1.0);
-      col = mix(col, hc, cov);
-      alpha = cov;
-    }
+  // ---------- the head: one sample, plus 3 rotated-grid samples on edges ----------
+  float e0, z0; vec3 glow0, gx;
+  vec4 h0 = headSample(uv, 0.0, 80, e0, z0, glow0);
+  float dzw = fwidth(z0);
+  float daw = fwidth(h0.a);
+  bool edge = e0 > 0.5 || dzw > 0.06 || daw > 0.05;
+  vec4 hs = h0;
+  if (edge){
+    // sub-samples start marching just in front of the centre hit: a few steps each
+    float e1, z1;
+    float ts = z0 < 49.0 ? z0 - 0.08 : 0.0;
+    gCheap = true;
+    int ns = ts > 0.0 ? 28 : 64;
+    hs += headSample(uv + vec2( 0.40,  0.20) * px * 0.5, ts, ns, e1, z1, gx);
+    hs += headSample(uv + vec2(-0.20, -0.40) * px * 0.5, ts, ns, e1, z1, gx);
+    hs *= 1.0 / 3.0;
   }
-  col += glow;
+  vec3 col = bg * (1.0 - hs.a) + hs.rgb + glow0;
+  float alpha = hs.a;
 
-  // eye bloom + a faint anamorphic streak (projected eye positions)
+  // eye bloom: a wide, low halo plus a tight hot core, with a faint chromatic fringe
   float eyeE = (0.8 + 0.2 * sin(t * 1.3)) * (1.0 + 0.4 * uListen + 0.7 * uAngry) * uFlicker * (0.25 + 0.75 * gOpen);
   for (int i = 0; i < 2; i++){
     vec3 ec = vec3((i == 0 ? -1.0 : 1.0) * (EYE_C.x + 0.03), gEyeY, 0.46);
-    vec3 ew = toWorld * ec + uHeadPos;
-    vec2 es = ew.xy / (ro.z - ew.z) * FOCAL;
+    vec3 ew = gToWorld * ec + uHeadPos;
+    vec2 es = ew.xy / (gRo.z - ew.z) * FOCAL;
     vec2 dv = uv - es;
-    float bloom = exp(-dot(dv * vec2(5.5, 9.0), dv * vec2(5.5, 9.0)));
-    float streak = exp(-abs(dv.y) * 180.0) * exp(-abs(dv.x) * 3.2) * smoothstep(1.0, 0.8, abs(uv.x));
-    col += uCol * (bloom * 0.55 + streak * 0.14) * eyeE;
-    col += uHot * bloom * bloom * 0.25 * eyeE;
-    col += uHot * streak * exp(-abs(dv.x) * 9.0) * 0.12 * eyeE;
+    vec2 wq = dv * vec2(2.4, 3.4);
+    float wide = exp(-dot(wq, wq));
+    vec2 q1 = dv * vec2(10.0, 20.0), q2 = dv * vec2(10.6, 21.2), q3 = dv * vec2(11.4, 22.8);
+    vec3 tight = vec3(exp(-dot(q1, q1)), exp(-dot(q2, q2)), exp(-dot(q3, q3)));
+    float streak = exp(-abs(dv.y) * 220.0) * exp(-abs(dv.x) * 3.6) * smoothstep(1.0, 0.8, abs(uv.x));
+    col += uCol * (wide * 0.05 + tight.r * 0.40 + streak * 0.08) * eyeE;
+    col += uHot * tight * tight * 0.35 * eyeE;
   }
 
-  // tone map, keep red red (no orange shift)
-  col = aces(col * 1.05);
-  col = pow(col, vec3(1.0 / 2.2));
-  col = max(col - 1.5 / 255.0, 0.0);
+  // filmic grade: AgX (already display-referred), subtle vignette, fine grain
+  col = agxTonemap(col * 1.25);
+  col *= mix(1.0, 0.86, smoothstep(0.55, 1.45, length(uv)));
+  col = max(col - 1.0 / 255.0, 0.0);
   float a = max(alpha, clamp(max(col.r, max(col.g, col.b)) * 1.05, 0.0, 1.0));
   col = min(col, vec3(a));
-  // tiny dither to kill banding in the glow
-  col += (hash12(frag + fract(t) * 91.0) - 0.5) / 255.0 * a;
-  outColor = vec4(col, a);
+  float n = hash12(frag + fract(t * 7.13) * 117.0) - 0.5;
+  col += n * (0.015 * alpha + 1.0 / 255.0) * a;
+  outColor = vec4(clamp(col, 0.0, a), a);
 }`;
 
 const THEMES = {
