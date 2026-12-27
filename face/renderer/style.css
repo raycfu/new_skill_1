@@ -109,7 +109,8 @@ body.size-small #brief .short { display: none; }
 
 /* ---------- the caption card ---------- */
 body.role-card #stage, body.role-card #hud { display: none; }
-body.role-card #card, body.preview #controls { left: auto; right: calc(22px + var(--d) / 2); bottom: 16px; }
+body.role-card #card { display: block; }  /* the card's own window always shows it; .open fades it in */
+body.preview #controls { left: auto; right: calc(22px + var(--d) / 2); bottom: 16px; }
 body.preview.show-controls #controls { transform: translate(50%, 0); }
 body.preview #card { display: block; }
 #card { --disc: 100px; --pad: 14px; position: absolute; width: 300px; max-height: calc(100% - 2 * var(--pad)); box-sizing: border-box;

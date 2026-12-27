@@ -33,3 +33,11 @@ test('listening without text shows a hint; approval shows YES/NO; closing keeps 
   assert.ok(!el('card').classList.contains('open'));
   assert.equal(el('card-text').textContent, 'Send it?');
 });
+
+test('the caption card is visible in its own window (not only in screenshots)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../renderer/style.css', import.meta.url), 'utf8');
+  assert.match(css, /body\.role-card #card\s*\{\s*display:\s*block/);
+  // nothing may pin the real card to the preview layout (it would override data-side / data-v)
+  assert.doesNotMatch(css, /body\.role-card #card,/);
+});
