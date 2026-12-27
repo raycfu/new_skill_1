@@ -1,5 +1,6 @@
 // Wires the face to Ultron's local server: microphone -> /api/hear, replies -> voice + face.
-import { createFace } from './face_sdf.mjs';
+import { createFace as createShaderFace } from './face_sdf.mjs';
+import { createFace as createImageFace, loadFaceImage } from './face_image.mjs';
 import { VoiceDetector, encodeWav, rms, RATE } from './vad.mjs';
 import { gaze, loudness } from './gaze.mjs';
 
@@ -8,7 +9,17 @@ const params = new URLSearchParams(location.search);
 const shotMode = params.has('screenshot');
 const $ = (id) => document.getElementById(id);
 
-const rawFace = createFace($('face'), { preserve: shotMode, theme: params.get('theme') || 'ultron' });
+// The face: the HD image (assets/ultron-face.png) brought to life when it's there,
+// the raymarched shader face when it isn't (or if the image renderer can't start).
+const faceOpts = { preserve: shotMode, theme: params.get('theme') || 'ultron' };
+async function makeFace(canvas) {
+  if (params.get('face') !== 'shader') {
+    try { return createImageFace(canvas, { ...faceOpts, image: await loadFaceImage() }); }
+    catch (e) { console.warn('Using the shader face:', String(e && e.message || e)); }
+  }
+  return createShaderFace(canvas, faceOpts);
+}
+const rawFace = await makeFace($('face'));
 const STATE_LABEL = { idle: '', listening: 'LISTENING', thinking: 'THINKING', speaking: 'SPEAKING' };
 // Every state change also updates the label under the face, so you can always see what Ultron is doing.
 const face = Object.assign(Object.create(rawFace), {

@@ -1,7 +1,35 @@
 # The face prompt
 
-The face is already built for you in `face/renderer/face_sdf.mjs` (it's what the setup installs). Use these prompts
-in Claude Code to **rebuild it from scratch** or to **restyle it** like a designer would.
+Ultron's face is one HD image, `face/assets/ultron-face.png`, brought to life by
+`face/renderer/face_image.mjs`: the red seams breathe and bloom, the eyes pulse and blink, the head
+tilts toward your mouse, a light sweeps across the chrome, a scan line runs while it thinks, the mouth
+glows when it talks, and it turns hotter and redder when it's angry. If the image is missing, Ultron
+falls back to the 3D shader face in `face/renderer/face_sdf.mjs`.
+
+## Make your own face image (the easiest way to change the look)
+
+Generate an image with any image model (ChatGPT, Gamma, Higgsfield...) and save it over
+`face/assets/ultron-face.png`. Then run `cd face && npm run screenshots` to see it in every state.
+
+```text
+Ultra high resolution, perfectly symmetrical, front-facing portrait of an ORIGINAL sci-fi robot AI
+head (a new character, not Marvel's Ultron or any existing character). Square, the head centred and
+filling about 80% of the height, on a PURE BLACK background with nothing else in the frame: no text,
+no UI, no logo, no border. Design: a sleek, menacing, premium robot helmet made of polished mirror
+chrome and dark gunmetal, built from many layered, overlapping curved armour plates and blades like
+feathers, with tall sweeping curved blades on both sides framing the head and a slim central crest.
+Thin seams between every plate leak intense red-orange light from inside, as if the head is full of
+fire. A bright vertical red light line runs down the centre of the forehead. Two narrow, angled,
+glowing eyes with white-hot cores and a strong red glow. A narrow glowing slot for a mouth. Crisp
+white specular highlights on the chrome edges, deep black reflections, cinematic rim light, studio
+product render, razor-sharp detail, no blur.
+```
+
+Keep the black background and the red glowing seams: Ultron finds the glow and the eyes in the
+image by itself. If the glow looks off, tune the numbers at the top of `face_image.mjs`
+(`glowThreshold`, `glowRedness`, `headFit`, `eyeRect`).
+
+The prompts below **rebuild the 3D shader face** (the fallback) from scratch, or **restyle** either face.
 
 ## Build the face (paste into Claude Code, inside your `ultron` folder)
 

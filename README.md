@@ -33,7 +33,7 @@ step by step (the skill lives in `.claude/skills/ultron/SKILL.md`).
 
 | Part | What it is | Where it lives |
 |---|---|---|
-| **Face** | Dark chrome 3D face with red light in the seams, floats on your desktop, eyes follow your mouse, glows when it talks, gets angry | `face/` |
+| **Face** | HD chrome face with red light breathing through the seams (one image you can swap), floats on your desktop, eyes follow your mouse, glows when it talks, gets angry | `face/` |
 | **Voice** | Say "Ultron". Your voice turns into text on your Mac. It answers in a Fish Audio voice (or the free Mac voice) | `src/ultron/ears.py`, `tts.py`, `voice_profile.md` |
 | **Hands** | Opens apps, volume, music, reminders, reads your screen, Gmail, Google Calendar. Always asks before risky stuff | `src/ultron/commands.py`, `mac.py`, `gmail.py` |
 | **Brain** | Two brains (fast cloud + private local), plus your business notes sorted into departments | `src/ultron/brains.py`, `memory.py`, `data/brain/` |
