@@ -28,7 +28,7 @@ export function renderCard(m = {}) {
 }
 
 
-export function setCardAnchor({ side = 'left', v = 'bottom', disc = 112 } = {}) {
+export function setCardAnchor({ side = 'left', v = 'bottom', disc = 100 } = {}) {
   const el = $('card');
   el.dataset.side = side;
   el.dataset.v = v;

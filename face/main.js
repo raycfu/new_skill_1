@@ -21,7 +21,7 @@ const SETTINGS_FILE = path.join(ROOT, 'data', 'face-settings.json');
 
 // window sizes; the face's own layout for each size lives in renderer/style.css
 const SIZES = {
-  mini: { w: 136, h: 136, disc: { x: 12, y: 12, w: 112, h: 112 } },
+  mini: { w: 124, h: 124, disc: { x: 12, y: 12, w: 100, h: 100 } },
   small: { w: 192, h: 192, disc: { x: 12, y: 12, w: 168, h: 168 } },
   large: { w: 380, h: 540, center: { x: 190, y: 190 } },
 };

@@ -17,6 +17,10 @@ const compact = () => size !== 'large';
 const preview = params.has('preview'); // screenshot tool: the mini face + its card on a fake desktop
 // the head fills more of the circle when the face is small
 const HEAD_FIT = { mini: 0.84, small: 0.84, large: 0.80 };
+// mini/small show only the head: no glow, HUD ring, embers or vignette behind it
+const LOOK = (sz) => sz === 'large'
+  ? { headFit: HEAD_FIT.large, hud: true, embers: true, backGlow: 1.0, vignette: 0.10 }
+  : { headFit: HEAD_FIT[sz], hud: false, embers: false, backGlow: 0, vignette: 0 };
 function applySizeClass() {
   document.body.classList.remove('size-mini', 'size-small', 'size-large');
   document.body.classList.add(`size-${size}`);
@@ -27,7 +31,7 @@ document.body.classList.toggle('preview', preview);
 
 // The face: the HD image (assets/ultron-face.png) brought to life when it's there,
 // the raymarched shader face when it isn't (or if the image renderer can't start).
-const faceOpts = { preserve: shotMode, theme: params.get('theme') || 'ultron', maxScale: 3, tunables: { headFit: HEAD_FIT[size] } };
+const faceOpts = { preserve: shotMode, theme: params.get('theme') || 'ultron', maxScale: 3, tunables: LOOK(size) };
 async function makeFace(canvas) {
   if (params.get('face') !== 'shader') {
     try { return createImageFace(canvas, { ...faceOpts, image: await loadFaceImage() }); }
@@ -281,7 +285,7 @@ if (bridge) {
   });
   bridge.onSize((s) => {
     size = s; applySizeClass();
-    rawFace.tune?.({ headFit: HEAD_FIT[size] });
+    rawFace.tune?.(LOOK(size));
     if (!compact()) document.body.classList.remove('expanded');
     requestAnimationFrame(reportLayout);
     updateCard();
