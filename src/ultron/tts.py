@@ -108,9 +108,10 @@ class FishAudioTTS:
 class MacSayTTS:
     """The built-in macOS voice. Free, offline, a bit robotic (which suits Ultron)."""
 
-    def __init__(self, voice: str = "Ralph", rate: int = 165,
+    def __init__(self, voice: str = "Ralph", rate: int = 165, pitch: int = 0,
                  runner: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
         self.voice, self.rate, self._run = voice, rate, runner
+        self.pitch = pitch  # [[pbas]] base pitch; lower = deeper and more menacing (classic voices like Ralph)
 
     @staticmethod
     def available() -> bool:
@@ -118,6 +119,8 @@ class MacSayTTS:
 
     def synth(self, speech_text: str) -> Speech:
         text = voice_tags.for_mac_say(speech_text)
+        if self.pitch:
+            text = f"[[pbas {int(self.pitch)}]] {text}"
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "ultron.wav"
             cmd = ["say", "-v", self.voice, "-r", str(self.rate), "-o", str(out),
@@ -206,5 +209,6 @@ def voice_from_settings(settings) -> Voice:  # type: ignore[no-untyped-def]
     fish = None
     if settings.fish_api_key:
         fish = FishAudioTTS(settings.fish_api_key, settings.fish_voice_id, settings.fish_model)
-    say = MacSayTTS(settings.say_voice) if MacSayTTS.available() else None
+    say = (MacSayTTS(settings.say_voice, rate=settings.say_rate, pitch=settings.say_pitch)
+           if MacSayTTS.available() else None)
     return Voice(fish, say, eleven, prefer=settings.voice_engine)

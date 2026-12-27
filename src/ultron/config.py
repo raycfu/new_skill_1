@@ -52,6 +52,13 @@ def _clean(value: str | None) -> str:
     return v
 
 
+def _int(v: str, default: int) -> int:
+    try:
+        return int(str(v).strip())
+    except (TypeError, ValueError):
+        return default
+
+
 @dataclass(frozen=True)
 class Settings:
     """Everything Ultron needs to know, in one place."""
@@ -79,6 +86,9 @@ class Settings:
     fish_voice_id: str = ""
     fish_model: str = DEFAULT_FISH_MODEL
     say_voice: str = "Ralph"
+    say_rate: int = 150
+    log_heard: bool = False
+    say_pitch: int = 22
     voice_profile: str = "voice_profile.md"
 
     # Voice in (all local)
@@ -205,6 +215,9 @@ def load_settings(
         fish_voice_id=get("FISH_VOICE_ID"),
         fish_model=get("FISH_MODEL", DEFAULT_FISH_MODEL),
         say_voice=get("ULTRON_SAY_VOICE", "Ralph"),
+        say_rate=_int(get("ULTRON_SAY_RATE", "150"), 150),
+        log_heard=get("ULTRON_LOG_HEARD", "") == "1",
+        say_pitch=_int(get("ULTRON_SAY_PITCH", "22"), 22),
         voice_profile=get("ULTRON_VOICE_PROFILE", "voice_profile.md"),
         wake_word=get("ULTRON_WAKE_WORD", "ultron").lower(),
         whisper_model=get("ULTRON_WHISPER_MODEL", "base.en"),

@@ -3,15 +3,31 @@ import { createFace as createShaderFace } from './face_sdf.mjs';
 import { createFace as createImageFace, loadFaceImage } from './face_image.mjs';
 import { VoiceDetector, encodeWav, rms, RATE } from './vad.mjs';
 import { gaze, loudness } from './gaze.mjs';
+import { renderCard, setCardAnchor } from './card.mjs';
 
 const bridge = window.ultron || null; // set by preload.js inside the Electron app
 const params = new URLSearchParams(location.search);
 const shotMode = params.has('screenshot');
 const $ = (id) => document.getElementById(id);
 
+// Size: 'mini' and 'small' are the round face with a caption card next to it;
+// 'large' is the original big face with its own captions and buttons.
+let size = ['mini', 'small', 'large'].includes(params.get('size')) ? params.get('size') : 'large';
+const compact = () => size !== 'large';
+const preview = params.has('preview'); // screenshot tool: the mini face + its card on a fake desktop
+// the head fills more of the circle when the face is small
+const HEAD_FIT = { mini: 0.84, small: 0.84, large: 0.80 };
+function applySizeClass() {
+  document.body.classList.remove('size-mini', 'size-small', 'size-large');
+  document.body.classList.add(`size-${size}`);
+  document.body.classList.toggle('compact', compact());
+}
+applySizeClass();
+document.body.classList.toggle('preview', preview);
+
 // The face: the HD image (assets/ultron-face.png) brought to life when it's there,
 // the raymarched shader face when it isn't (or if the image renderer can't start).
-const faceOpts = { preserve: shotMode, theme: params.get('theme') || 'ultron' };
+const faceOpts = { preserve: shotMode, theme: params.get('theme') || 'ultron', maxScale: 3, tunables: { headFit: HEAD_FIT[size] } };
 async function makeFace(canvas) {
   if (params.get('face') !== 'shader') {
     try { return createImageFace(canvas, { ...faceOpts, image: await loadFaceImage() }); }
@@ -23,8 +39,9 @@ const rawFace = await makeFace($('face'));
 const STATE_LABEL = { idle: '', listening: 'LISTENING', thinking: 'THINKING', speaking: 'SPEAKING' };
 // Every state change also updates the label under the face, so you can always see what Ultron is doing.
 const face = Object.assign(Object.create(rawFace), {
-  setState(s) { rawFace.setState(s); const chip = $('state-chip'); chip.textContent = STATE_LABEL[s] || ''; chip.className = s; },
-  setMood(m) { rawFace.setMood(m); document.body.classList.toggle('angry', m === 'angry'); },
+  setState(s) { rawFace.setState(s); const chip = $('state-chip'); chip.textContent = STATE_LABEL[s] || ''; chip.className = s; faceState = s; updateCard(); },
+  setMood(m) { rawFace.setMood(m); document.body.classList.toggle('angry', m === 'angry'); updateCard(); },
+  setTheme(t) { rawFace.setTheme(t); updateCard(); },
 });
 window.__ultronFace = face; // used by the screenshot tool
 
@@ -35,6 +52,37 @@ let micMuted = false;
 let pendingApproval = null;
 let moodTimer = 0;
 let captionTimer = 0;
+let faceState = 'idle';
+let brainNow = '';
+const cap = { open: false, text: '', you: '' };
+
+// ---------- the caption card (mini / small) ----------
+// Open while Ultron listens, thinks, talks or waits for a yes, and while a caption is up
+// (captions close about 6 seconds after a reply ends). The card lives in its own window.
+let cardQueued = false;
+function cardModel() {
+  const busyNow = faceState !== 'idle';
+  return {
+    open: !!(pendingApproval || busyNow || cap.open),
+    state: faceState, text: cap.open ? cap.text : '', you: cap.open ? cap.you : '',
+    brain: brainNow, approval: pendingApproval ? { summary: pendingApproval.summary } : null,
+    angry: document.body.classList.contains('angry'), theme: document.body.classList.contains('jarvis') ? 'jarvis' : 'ultron',
+  };
+}
+function updateCard() {
+  if (cardQueued) return;
+  cardQueued = true;
+  queueMicrotask(() => {
+    cardQueued = false;
+    if (!compact()) return;
+    const m = cardModel();
+    document.body.classList.toggle('expanded', m.open);
+    if (preview) { if (!previewModel) renderCard(m); }
+    else bridge?.card(m);
+  });
+}
+let previewModel = null; // set by the screenshot tool
+window.__ultronPreviewCard = (m) => { previewModel = m; setCardAnchor({ side: 'left', v: 'bottom', disc: $('stage').offsetHeight }); renderCard(m); document.body.classList.toggle('expanded', !!m.open); };
 
 // ---------- server ----------
 async function api(path, { method = 'POST', body, raw } = {}) {
@@ -50,6 +98,7 @@ function setBrain(brain) {
   const label = { cloud: 'FAST BRAIN · CLOUD', local: 'PRIVATE BRAIN · ON THIS MAC', instant: 'INSTANT · NO AI', none: 'OFFLINE' }[brain] || brain.toUpperCase();
   $('brain-label').textContent = label;
   el.classList.toggle('local', brain === 'local');
+  if (brain !== brainNow) { brainNow = brain; updateCard(); }
 }
 
 function caption(text, you = '') {
@@ -59,13 +108,17 @@ function caption(text, you = '') {
   c.appendChild(document.createTextNode(text));
   c.classList.remove('hidden');
   clearTimeout(captionTimer);
+  Object.assign(cap, { open: true, text, you });
+  updateCard();
 }
-function hideCaptionSoon(ms = 6000) { clearTimeout(captionTimer); captionTimer = setTimeout(() => $('caption').classList.add('hidden'), ms); }
+function hideCaption() { $('caption').classList.add('hidden'); cap.open = false; updateCard(); }
+function hideCaptionSoon(ms = 6000) { clearTimeout(captionTimer); captionTimer = setTimeout(hideCaption, ms); }
 
 function showApproval(a) {
   pendingApproval = a;
   $('approval').classList.toggle('hidden', !a);
   if (a) $('approval-text').textContent = `Ultron wants to ${a.summary}.`;
+  updateCard();
 }
 
 // ---------- voice out (with the amplitude driving the face) ----------
@@ -120,7 +173,7 @@ async function showReply(r, you = '') {
   showApproval(r.approval || null);
   try { await play(r.audio_url); } catch (e) { console.warn('audio', e); }
   face.setState('idle');
-  hideCaptionSoon(r.approval ? 60000 : 7000);
+  hideCaptionSoon(r.approval ? 60000 : compact() ? 6000 : 7000);
   clearTimeout(moodTimer);
   moodTimer = setTimeout(() => face.setMood('calm'), r.mood === 'angry' ? 5000 : 0);
   if (r.expect_followup) listenFor(10000);
@@ -181,21 +234,27 @@ async function sendBurst(samples) {
 $('brief').onclick = brief;
 $('good').onclick = () => api('/api/feedback', { body: { verdict: 'good' } }).then(() => caption('Noted. That one was good.')).then(() => hideCaptionSoon(2500)).catch(() => {});
 $('wrong').onclick = () => api('/api/feedback', { body: { verdict: 'wrong' } }).then(() => caption('Logged as wrong. Tell me why and I\'ll remember.')).then(() => listenFor(8000)).catch(() => {});
-$('approve-yes').onclick = async () => { if (!pendingApproval) return; const a = pendingApproval; showApproval(null); await showReply(await (await api(`/api/approval/${a.id}`, { body: { decision: 'yes' } })).json()); };
-$('approve-no').onclick = async () => { if (!pendingApproval) return; const a = pendingApproval; showApproval(null); await showReply(await (await api(`/api/approval/${a.id}`, { body: { decision: 'no' } })).json()); };
+async function decide(decision) {
+  if (!pendingApproval) return;
+  const a = pendingApproval; showApproval(null);
+  try { await showReply(await (await api(`/api/approval/${a.id}`, { body: { decision } })).json()); }
+  catch (e) { caption('I can\'t reach my server.'); hideCaptionSoon(); }
+}
+$('approve-yes').onclick = () => decide('yes');
+$('approve-no').onclick = () => decide('no');
 
 // drag the window by the face; a click without dragging = push to talk
 let down = null;
 $('stage').addEventListener('mousedown', (e) => { if (e.button === 0) down = { x: e.screenX, y: e.screenY, moved: false }; });
 window.addEventListener('mousemove', (e) => {
-  if (!bridge) { const r = $('stage').getBoundingClientRect(); const g = gaze(e.clientX - r.width / 2, e.clientY - 190, 260); face.setGaze(g.nx, g.ny); }
+  if (!bridge && !shotMode) { const r = $('stage').getBoundingClientRect(); const g = gaze(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2), 260); face.setGaze(g.nx, g.ny); }
   if (!down) return;
   const dx = e.screenX - down.x, dy = e.screenY - down.y;
   if (Math.abs(dx) + Math.abs(dy) > 3) down.moved = true;
   if (down.moved && bridge) { bridge.drag(dx, dy); down.x = e.screenX; down.y = e.screenY; }
 });
 window.addEventListener('mouseup', () => {
-  if (down && !down.moved) { audioCtx.resume(); listenFor(8000); chime(); caption('Listening...'); hideCaptionSoon(8000); }
+  if (down && !down.moved) { audioCtx.resume(); listenFor(8000); chime(); if (compact()) { cap.open = false; updateCard(); } else { caption('Listening...'); hideCaptionSoon(8000); } }
   down = null;
 });
 window.addEventListener('contextmenu', (e) => { e.preventDefault(); bridge?.menu(); });
@@ -215,9 +274,30 @@ if (bridge) {
     if (cmd === 'ptt') { await audioCtx.resume(); listenFor(8000); chime(); }
     if (cmd === 'mute') { micMuted = !micMuted; $('mic-label').textContent = micMuted ? '· MIC OFF' : '· SAY "ULTRON"'; }
     if (cmd === 'angry') face.setMood(face.state.angry ? 'calm' : 'angry');
+    if (cmd === 'approve:yes') decide('yes');
+    if (cmd === 'approve:no') decide('no');
+    if (cmd === 'dismiss') { clearTimeout(captionTimer); hideCaption(); }
     if (cmd.startsWith?.('ask:')) ask(cmd.slice(4));
   });
+  bridge.onSize((s) => {
+    size = s; applySizeClass();
+    rawFace.tune?.({ headFit: HEAD_FIT[size] });
+    if (!compact()) document.body.classList.remove('expanded');
+    requestAnimationFrame(reportLayout);
+    updateCard();
+  });
 }
+
+// tell the app where the face sits in the window (for the eyes and the card)
+function reportLayout() {
+  if (!bridge) return;
+  const r = $('stage').getBoundingClientRect();
+  const big = !compact();
+  bridge.layout({ size, cx: r.left + r.width / 2, cy: r.top + (big ? 190 : r.height / 2),
+    disc: big ? { x: r.left, y: r.top, w: r.width, h: r.width } : { x: r.left, y: r.top, w: r.width, h: r.height } });
+}
+window.addEventListener('resize', () => requestAnimationFrame(reportLayout));
+requestAnimationFrame(reportLayout);
 
 async function boot() {
   if (shotMode) { document.body.classList.toggle('backdrop', params.has('backdrop')); $('status').style.visibility = 'hidden'; return; }
@@ -226,7 +306,7 @@ async function boot() {
     const h = await (await fetch(cfg.base + '/api/health')).json();
     setBrain(h.brain.now);
     if (h.face) { face.setTheme(h.face); document.body.classList.toggle('jarvis', h.face === 'jarvis'); }
-    if (!h.ask_before_acting) caption('Warning: ask-before-acting is OFF. Turn it back on in .env.');
+    if (!h.ask_before_acting) { caption('Warning: ask-before-acting is OFF. Turn it back on in .env.'); if (compact()) hideCaptionSoon(15000); }
   } catch { $('brain-label').textContent = 'DEMO MODE · NO SERVER'; }
   if (cfg.token) {
     try {

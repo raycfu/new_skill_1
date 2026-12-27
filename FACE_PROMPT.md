@@ -76,9 +76,13 @@ and show me docs/screenshots/face-speaking.png and face-angry.png.
 Talk to Claude like you'd talk to a designer. It changes just that part:
 
 - "Make the eyes glow brighter when it's angry."
-- "Make the face smaller and put it in the top-right corner."
+- "Make the mini face a bit bigger." (sizes: right-click > Size, or `ULTRON_FACE_SIZE=mini|small|large` in `.env`;
+  the window sizes are `SIZES` in `face/main.js`, the round face and caption card are in `face/renderer/style.css`)
+- "Put the caption card above the face instead of next to it."
 - "Make the halo spin slower when it's idle."
 - "Make the crest blade taller and the red seams a bit thicker."
 - "Give it a blue Jarvis look when the Jarvis voice profile is on." (already there: `face: jarvis`)
 
-After any change: `cd face && npm run screenshots` to see every state without opening the app.
+After any change: `cd face && npm run screenshots` to see every state without opening the app
+(the large face, plus `face-mini.png` and `face-mini-speaking.png`; add `-- --mini-extra` for the mini
+face's hover, listening, thinking, approval and angry looks).

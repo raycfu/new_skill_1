@@ -62,3 +62,93 @@ button.icon svg { width: 13px; height: 13px; fill: rgba(255,255,255,0.8); displa
 body.angry #caption { border-left-color: #ff0000; box-shadow: 0 0 30px rgba(255,0,0,0.45); }
 @keyframes pulse { 50% { box-shadow: 0 0 26px var(--red); } }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+/* ======================================================================
+   Mini / Small: a round face in the corner + a caption card next to it.
+   (Large keeps everything above exactly as it was.)
+   ====================================================================== */
+#brief .sun, #brief .short { display: none; }
+#card { display: none; }
+body.size-mini  { --d: 112px; --m: 12px; }
+body.size-small { --d: 168px; --m: 12px; }
+
+body.compact #stage { top: var(--m); left: var(--m); right: auto; width: var(--d); height: var(--d); border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #1a1214 0%, #0d090a 55%, #060405 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.07), 0 1px 0 0.5px rgba(255,255,255,0.05) inset,
+    0 3px 9px rgba(0,0,0,0.55), 0 0 14px rgba(255, 42, 20, 0.16);
+  transition: box-shadow .45s ease; }
+body.compact #face { border-radius: 50%; }
+/* a thin metal bezel with a red glint, drawn over the face's edge */
+body.compact #stage::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 210deg, rgba(255,255,255,0.20), rgba(255,255,255,0.02) 25%, rgba(255,60,40,0.30) 50%, rgba(255,255,255,0.03) 75%, rgba(255,255,255,0.20));
+  -webkit-mask: radial-gradient(circle, transparent calc(50% - 1.5px), #000 calc(50% - 1px)); mask: radial-gradient(circle, transparent calc(50% - 1.5px), #000 calc(50% - 1px)); }
+body.compact.expanded #stage { box-shadow: 0 0 0 1px rgba(255, 60, 40, 0.30), 0 1px 0 0.5px rgba(255,255,255,0.05) inset,
+  0 3px 9px rgba(0,0,0,0.55), 0 0 18px rgba(255, 42, 20, 0.34); }
+body.compact.angry #stage { box-shadow: 0 0 0 1px rgba(255, 0, 0, 0.55), 0 3px 9px rgba(0,0,0,0.55), 0 0 22px rgba(255, 0, 0, 0.5); }
+body.compact.jarvis #stage { box-shadow: 0 0 0 1px rgba(111,211,255,0.18), 0 3px 9px rgba(0,0,0,0.55), 0 0 14px rgba(111,211,255,0.18); }
+body.compact #state-chip { display: none; }
+
+body.compact #hud { position: absolute; inset: 0; display: block; pointer-events: none; }
+body.compact #status, body.compact #caption, body.compact #approval { display: none; }
+/* hover: a small glass pill over the bottom of the face */
+body.compact #controls { position: absolute; left: 50%; bottom: calc(var(--m) - 6px); margin: 0; gap: 3px; padding: 3px;
+  transform: translate(-50%, 4px) scale(0.94); border-radius: 99px; pointer-events: auto;
+  background: rgba(16, 11, 13, 0.86); box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 4px 12px rgba(0,0,0,0.5);
+  transition: opacity .2s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+body.compact:not(:hover):not(.show-controls) #controls { opacity: 0; pointer-events: none; }
+body.compact:hover #controls, body.compact.show-controls #controls { transform: translate(-50%, 0) scale(1); }
+body.compact #controls button { border: 0; background: transparent; padding: 5px 7px; font-size: 8.5px; letter-spacing: .12em; display: flex; align-items: center; gap: 4px; }
+body.compact #controls button:hover { background: rgba(255,255,255,0.10); box-shadow: none; }
+body.compact #controls button.icon { padding: 5px 6px; }
+body.compact #controls button.icon svg { width: 11px; height: 11px; }
+body.compact #brief .sun { display: block; width: 11px; height: 11px; fill: var(--red); }
+body.compact #brief .long { display: none; }
+body.compact #brief .short { display: inline; }
+body.size-small #brief .long { display: inline; }
+body.size-small #brief .short { display: none; }
+
+/* ---------- the caption card ---------- */
+body.role-card #stage, body.role-card #hud { display: none; }
+body.role-card #card, body.preview #controls { left: auto; right: calc(22px + var(--d) / 2); bottom: 16px; }
+body.preview.show-controls #controls { transform: translate(50%, 0); }
+body.preview #card { display: block; }
+#card { --disc: 112px; --pad: 14px; position: absolute; width: 288px; max-height: calc(100% - 2 * var(--pad)); box-sizing: border-box;
+  padding: 11px 14px 12px; border-radius: 16px; color: #f5ecea;
+  background: linear-gradient(180deg, rgba(30, 22, 24, 0.95), rgba(13, 9, 11, 0.95));
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.09), 0 1px 0 0 rgba(255,255,255,0.07) inset, 0 8px 24px rgba(0,0,0,0.5), 0 0 22px rgba(255, 42, 20, 0.14);
+  opacity: 0; transform: translateX(14px) scale(0.92); pointer-events: none;
+  transition: opacity .22s ease, transform .3s cubic-bezier(.2,.9,.25,1.05); cursor: default; }
+#card.open { opacity: 1; transform: none; pointer-events: auto; transition: opacity .2s ease, transform .38s cubic-bezier(.2,.9,.25,1.08); }
+#card[data-side="left"] { right: var(--pad); transform-origin: 100% 80%; }
+#card[data-side="right"] { left: var(--pad); transform-origin: 0% 80%; }
+#card[data-side="right"]:not(.open) { transform: translateX(-14px) scale(0.92); }
+#card[data-v="bottom"] { bottom: var(--pad); }
+#card[data-v="top"] { top: var(--pad); }
+.card-head { display: flex; align-items: center; gap: 7px; font: 700 9px/1 var(--mono); letter-spacing: .22em; color: rgba(255,255,255,0.6); margin-bottom: 7px; }
+.card-head .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); flex: none; }
+#card[data-state="listening"] .card-head .dot { animation: card-pulse 1s ease-in-out infinite; }
+#card[data-state="thinking"] .card-head .dot { animation: card-pulse .6s ease-in-out infinite; }
+#card[data-state="speaking"] .card-head .dot { animation: card-pulse .35s ease-in-out infinite alternate; }
+#card-brain { margin-left: auto; color: rgba(255,255,255,0.32); letter-spacing: .16em; }
+#card-you { font: 600 9px/1.5 var(--mono); letter-spacing: .12em; color: rgba(255,255,255,0.42); text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: -2px 0 4px; }
+#card-text { font: 400 13.5px/1.42 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; letter-spacing: -0.003em;
+  display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+#card-text.placeholder { color: rgba(255,255,255,0.62); }
+#card-text.dots::after { content: ''; display: inline-block; width: 1.4em; text-align: left; animation: dots 1.2s steps(4) infinite; }
+#card-approval { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+#card.asking #card-approval { display: block; }
+#card-approval .title { font: 700 9px/1 var(--mono); letter-spacing: .2em; color: var(--red); margin-bottom: 6px; }
+#card-approval-text { font-size: 13px; line-height: 1.4; margin-bottom: 9px; }
+#card-approval .row { display: flex; gap: 8px; }
+#card-approval button { flex: 1; }
+#card.asking { box-shadow: 0 0 0 1px var(--red), 0 8px 24px rgba(0,0,0,0.5), 0 0 26px var(--red-dim); }
+#card.angry { box-shadow: 0 0 0 1px rgba(255,0,0,0.5), 0 8px 24px rgba(0,0,0,0.5), 0 0 28px rgba(255,0,0,0.4); }
+@keyframes card-pulse { 50% { opacity: .35; box-shadow: 0 0 2px var(--red); } }
+
+/* screenshot preview: the mini face in the corner of a desktop, the card to its left */
+body.preview { background: radial-gradient(90% 120% at 15% 0%, #3a3550 0%, #1b1d2b 40%, #0b0c12 100%); }
+body.preview #stage { top: auto; left: auto; right: 22px; bottom: 22px; }
+body.preview #controls { left: auto; right: calc(22px + var(--d) / 2); bottom: 16px; }
+body.preview.show-controls #controls { transform: translate(50%, 0); }
+body.preview #card { --pad: 0px; right: calc(22px + var(--d) + 8px); bottom: 22px; }

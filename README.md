@@ -64,6 +64,16 @@ Anything with a picture of your screen **only** goes to the private brain.
 Click the face to talk without saying "Ultron". Right-click it for the menu.
 Drag it anywhere. `⌘⇧U` = talk, `⌘⇧B` = morning brief.
 
+The face starts **mini**: a small round face in the corner of your screen. When Ultron listens,
+thinks or talks, a caption card slides out next to it, then tucks away about 6 seconds after it's done.
+Hover the face for the brief and thumbs buttons. Right-click > **Size** switches between Mini, Small
+and Large (the big face in the pictures above); Ultron remembers your pick. Or set
+`ULTRON_FACE_SIZE=mini`, `small` or `large` in `.env`.
+
+<p align="center">
+  <img src="docs/screenshots/face-mini-speaking.png" width="520" alt="The mini face with its caption card">
+</p>
+
 ## Ultron always asks first
 
 Before Ultron **sends an email, deletes anything or shuts down your computer**, it stops and

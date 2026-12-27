@@ -32,7 +32,7 @@
     </div>
 
     <div id="controls">
-      <button id="brief" title="Top 3 for today, plus everything you ignored">MORNING BRIEF</button>
+      <button id="brief" title="Top 3 for today, plus everything you ignored"><svg class="sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0-6 1.4 3.6h-2.8L12 1zm0 22-1.4-3.6h2.8L12 23zM1 12l3.6-1.4v2.8L1 12zm22 0-3.6 1.4v-2.8L23 12zM4.2 4.2l3.5 1.6-2 2-1.5-3.6zm15.6 15.6-3.5-1.6 2-2 1.5 3.6zM4.2 19.8l1.6-3.5 2 2-3.6 1.5zM19.8 4.2l-1.6 3.5-2-2 3.6-1.5z"/></svg><span class="long">MORNING BRIEF</span><span class="short">BRIEF</span></button>
       <button id="good" class="icon" title="That answer was good">
         <svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9h3zm2 9V10l4-7 1 .5c.6.3.9 1 .8 1.7L14 9h5a2 2 0 0 1 2 2.3l-1.2 6.6A2.5 2.5 0 0 1 17.3 20H9z"/></svg>
       </button>
@@ -42,6 +42,21 @@
     </div>
   </div>
 
-  <script type="module" src="renderer/app.mjs"></script>
+  <!-- the caption card next to the mini face (shown in its own window, or in the screenshot preview) -->
+  <div id="card" aria-live="polite">
+    <div class="card-head"><span class="dot"></span><span id="card-state">ULTRON</span><span id="card-brain"></span></div>
+    <div id="card-you"></div>
+    <div id="card-text"></div>
+    <div id="card-approval" role="alertdialog" aria-label="Ultron needs your yes">
+      <div class="title">WAITING FOR YOUR YES</div>
+      <div id="card-approval-text"></div>
+      <div class="row">
+        <button id="card-yes" class="danger">YES, DO IT</button>
+        <button id="card-no">NO</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="renderer/boot.mjs"></script>
 </body>
 </html>

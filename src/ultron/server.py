@@ -74,6 +74,8 @@ def create_app(settings: Settings, ultron: Ultron, *, voice: Voice | None = None
     voice = voice or voice_from_settings(settings)
     ears = ears or LocalEars(settings.whisper_model, settings.root / ".local" / "whisper",
                              settings.wake_word)
+    if hasattr(ears, "log_heard"):
+        ears.log_heard = settings.log_heard
     token = token or secrets.token_urlsafe(24)
     audio = AudioCache()
     hub = EventHub()

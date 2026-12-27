@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import re
 import threading
 import wave
@@ -29,10 +30,10 @@ SAMPLE_RATE = 16000
 
 # Words Whisper writes when it hears "Ultron".
 _ULTRON_SOUNDS = (
-    r"ultron|ultrons|ultr[oó]n|ultran|ultrin|ultren|altron|alltron|all tron|ul tron|"
-    r"ultra on|ultraon|iron ?tron|old ron|al tron|oltron"
+    r"ultron's|ultron|ultrons|ultr[oó]n|ultran|ultrin|ultren|altron|alltron|all tron|ul tron|"
+    r"ultra on|ultraon|ultra-on|iron ?tron|old ron|al tron|oltron|ultra|ultre|altrin|ultro"
 )
-_PREFIX = r"^\W*(?:(?:hey|hi|okay|ok|yo|so|oh)\W+)?"
+_PREFIX = r"^\W*(?:(?:hey|hi|hello|okay|ok|yo|so|oh|um|uh|and|alright|right)\W+){0,2}"
 
 
 def _wake_regex(wake_word: str) -> re.Pattern[str]:
@@ -100,6 +101,7 @@ class LocalEars:
         self.model_name = model
         self.download_dir = download_dir
         self.wake_word = wake_word
+        self.log_heard = False  # ULTRON_LOG_HEARD=1: write what it heard to data/ultron.log (to debug the wake word)
         self._model = None
         self._lock = threading.Lock()
 
@@ -145,6 +147,8 @@ class LocalEars:
         audio = wav_to_float32(wav_bytes)
         text = self.transcribe(audio)
         heard = split_wake(text, self.wake_word)
+        if self.log_heard or os.environ.get("ULTRON_LOG_HEARD") == "1":
+            log.info("heard %r woke=%s", text[:80], heard.woke)
         if heard.woke or not text or audio.size < SAMPLE_RATE:
             return heard
         # Whisper sometimes drops a name at the very start of a sentence.
