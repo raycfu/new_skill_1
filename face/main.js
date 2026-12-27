@@ -151,20 +151,20 @@ function ensureCard({ offscreen = false } = {}) {
 }
 function destroyCard() { if (card && !card.isDestroyed()) card.destroy(); card = null; }
 
-// Card goes to the left of the face, bottom-aligned with it. Near the left edge of the screen it
-// flips to the right; near the top it hangs down from the face instead. Never off-screen.
+// Card goes right under the face, lined up with its right edge, so what Ultron says reads as a
+// caption below it. If there's no room below (face at the bottom of the screen) it sits above.
 function placeCard(force = false) {
   if (!card || card.isDestroyed() || !win || win.isDestroyed()) return;
   const b = win.getBounds();
   const d = faceLayout().disc;
   const wa = screen.getDisplayMatching(b).workArea;
   const disc = { x: b.x + d.x, y: b.y + d.y, w: d.w, h: d.h };
-  let side = 'left';
-  let x = disc.x - CARD.gap - CARD.w + CARD.pad;
-  if (x + CARD.pad < wa.x) { side = 'right'; x = disc.x + disc.w + CARD.gap - CARD.pad; }
-  let v = 'bottom';
-  let y = disc.y + disc.h + CARD.pad - CARD.h;
-  if (y + CARD.pad < wa.y) { v = 'top'; y = disc.y - CARD.pad; }
+  let side = 'left';                                   // card pinned to the window's right edge
+  let x = disc.x + disc.w - CARD.w + CARD.pad;
+  if (x + CARD.pad < wa.x) { side = 'right'; x = disc.x - CARD.pad; }
+  let v = 'top';                                       // card hangs down from the window's top
+  let y = disc.y + disc.h + CARD.gap - CARD.pad;
+  if (y + CARD.h - CARD.pad > wa.y + wa.height) { v = 'bottom'; y = disc.y - CARD.gap - CARD.h + CARD.pad; }
   x = clamp(x, wa.x - CARD.pad, wa.x + wa.width - CARD.w + CARD.pad);
   card.setBounds({ x: Math.round(x), y: Math.round(y), width: CARD.w, height: CARD.h });
   const anchor = `${side}-${v}`;

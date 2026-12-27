@@ -112,7 +112,7 @@ body.role-card #stage, body.role-card #hud { display: none; }
 body.role-card #card, body.preview #controls { left: auto; right: calc(22px + var(--d) / 2); bottom: 16px; }
 body.preview.show-controls #controls { transform: translate(50%, 0); }
 body.preview #card { display: block; }
-#card { --disc: 100px; --pad: 14px; position: absolute; width: 288px; max-height: calc(100% - 2 * var(--pad)); box-sizing: border-box;
+#card { --disc: 100px; --pad: 14px; position: absolute; width: 300px; max-height: calc(100% - 2 * var(--pad)); box-sizing: border-box;
   padding: 11px 14px 12px; border-radius: 16px; color: #f5ecea;
   background: linear-gradient(180deg, rgba(30, 22, 24, 0.95), rgba(13, 9, 11, 0.95));
   box-shadow: 0 0 0 1px rgba(255,255,255,0.09), 0 1px 0 0 rgba(255,255,255,0.07) inset, 0 8px 24px rgba(0,0,0,0.5), 0 0 22px rgba(255, 42, 20, 0.14);
@@ -132,7 +132,7 @@ body.preview #card { display: block; }
 #card-brain { margin-left: auto; color: rgba(255,255,255,0.32); letter-spacing: .16em; }
 #card-you { font: 600 9px/1.5 var(--mono); letter-spacing: .12em; color: rgba(255,255,255,0.42); text-transform: uppercase;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: -2px 0 4px; }
-#card-text { font: 400 13.5px/1.42 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; letter-spacing: -0.003em;
+#card-text { font: 400 15px/1.42 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; letter-spacing: -0.003em;
   display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
 #card-text.placeholder { color: rgba(255,255,255,0.62); }
 #card-text.dots::after { content: ''; display: inline-block; width: 1.4em; text-align: left; animation: dots 1.2s steps(4) infinite; }

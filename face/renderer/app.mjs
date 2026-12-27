@@ -177,7 +177,7 @@ async function showReply(r, you = '') {
   showApproval(r.approval || null);
   try { await play(r.audio_url); } catch (e) { console.warn('audio', e); }
   face.setState('idle');
-  hideCaptionSoon(r.approval ? 60000 : compact() ? 6000 : 7000);
+  hideCaptionSoon(r.approval ? 60000 : compact() ? 10000 : 7000);
   clearTimeout(moodTimer);
   moodTimer = setTimeout(() => face.setMood('calm'), r.mood === 'angry' ? 5000 : 0);
   if (r.expect_followup) listenFor(10000);
