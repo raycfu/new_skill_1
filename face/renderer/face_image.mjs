@@ -41,7 +41,7 @@ export const TUNABLES = {
   autoDetectEyes: true,
   eyeThreshold: 0.55,     // eye: min brightness inside the eye region
 
-  bloomStrength: 1.0,     // overall bloom
+  bloomStrength: 0.75,    // overall bloom
   bloomRadius: 1.0,       // bloom spread
   glowBreath: 0.30,       // how much the seams breathe (0 = steady)
   glowRedness: 0.65,      // push the image's seam light toward deep red (0 = keep the image's own colour, 1 = pure red)
