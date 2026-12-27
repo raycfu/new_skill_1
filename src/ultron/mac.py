@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 Runner = Callable[[Sequence[str]], "subprocess.CompletedProcess[str]"]
 
 
-_SECRET_ENV = ("NIM_API_KEY", "NVIDIA_API_KEY", "FISH_API_KEY", "GMAIL_APP_PASSWORD",
+_SECRET_ENV = ("NIM_API_KEY", "NVIDIA_API_KEY", "ELEVENLABS_API_KEY", "FISH_API_KEY", "GMAIL_APP_PASSWORD",
                "GOOGLE_CALENDAR_ICS")
 
 

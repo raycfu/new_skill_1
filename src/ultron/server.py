@@ -114,6 +114,7 @@ def create_app(settings: Settings, ultron: Ultron, *, voice: Voice | None = None
         prof = ultron.profile()
         clip = voice.speak(reply.speech,
                            voice_id=prof.fish_voice_id or settings.fish_voice_id,
+                           elevenlabs_voice_id=prof.elevenlabs_voice_id or settings.elevenlabs_voice_id,
                            say_voice=prof.say_voice or settings.say_voice)
         data = reply.public()
         data["voice"] = clip.engine

@@ -25,7 +25,8 @@ def test_prompts_never_ask_for_keys_in_chat():
 def test_env_example_has_no_secrets_and_gate_on():
     env = read(".env.example")
     for line in env.splitlines():
-        if line.startswith(("NVIDIA_API_KEY=", "FISH_API_KEY=", "GMAIL_APP_PASSWORD=", "GOOGLE_CALENDAR_ICS=")):
+        if line.startswith(("NVIDIA_API_KEY=", "ELEVENLABS_API_KEY=", "ELEVENLABS_VOICE_ID=", "FISH_API_KEY=",
+                            "GMAIL_APP_PASSWORD=", "GOOGLE_CALENDAR_ICS=")):
             assert line.endswith("="), line
     assert "ULTRON_ASK_BEFORE_ACTING=true" in env
 
@@ -41,3 +42,18 @@ def test_credits_and_original_face():
     assert "OpenJarvis" in readme and "Open Ultron" in readme
     assert "not\nMarvel" in notice and "Stanford" in notice
     assert "Drive" in read("BRAIN_PROMPT.md") and "Leave no page unturned." in read("BRAIN_PROMPT.md")
+
+
+def test_docs_lead_with_elevenlabs_and_keep_fish_as_option():
+    env = read(".env.example")
+    assert env.index("ELEVENLABS_API_KEY=") < env.index("FISH_API_KEY=")
+    assert "ULTRON_VOICE_ENGINE=auto" in env and "ELEVENLABS_MODEL=eleven_v4" in env
+    for name in ["README.md", ".claude/skills/ultron/SKILL.md", "docs/TROUBLESHOOTING.md"]:
+        text = read(name)
+        assert "ElevenLabs" in text and "Fish Audio" in text, name
+        assert text.index("ElevenLabs") < text.index("Fish Audio"), name
+    assert "any voice AI tool, like Fish Audio" in read("README.md")
+    for prof in ["voice_profile.md", "ultron_jarvis_profile.md"]:
+        text = read(prof)
+        assert "elevenlabs_voice_id:" in text and "fish_voice_id:" in text
+        assert "Emotion tags (ElevenLabs" in text

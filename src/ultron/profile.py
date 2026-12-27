@@ -2,13 +2,14 @@
 
 The brain reads it on EVERY turn (so you can edit it while Ultron is running),
 and uses it to decide which emotion tags to put in the text before it goes to
-Fish Audio.
+the voice engine (ElevenLabs, or Fish Audio).
 
 The file can start with a short settings block:
 
     ---
     name: Ultron
-    fish_voice_id: 0123abcd...      (optional, overrides FISH_VOICE_ID)
+    elevenlabs_voice_id: 0123abcd...  (optional, overrides ELEVENLABS_VOICE_ID)
+    fish_voice_id: 0123abcd...      (optional, overrides FISH_VOICE_ID, for Fish Audio)
     say_voice: Ralph                (optional, the free macOS fallback voice)
     face: ultron                    (ultron = red, jarvis = calm blue-white)
     ---
@@ -30,6 +31,7 @@ class VoiceProfile:
     name: str = "Ultron"
     body: str = DEFAULT_PROFILE
     fish_voice_id: str = ""
+    elevenlabs_voice_id: str = ""
     say_voice: str = ""
     face: str = "ultron"
     path: Path | None = None
@@ -52,6 +54,7 @@ def parse_profile(text: str, path: Path | None = None) -> VoiceProfile:
         name=meta.get("name") or "Ultron",
         body=body or DEFAULT_PROFILE,
         fish_voice_id=meta.get("fish_voice_id", ""),
+        elevenlabs_voice_id=meta.get("elevenlabs_voice_id", ""),
         say_voice=meta.get("say_voice", ""),
         face=(meta.get("face") or "ultron").lower(),
         path=path,

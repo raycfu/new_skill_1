@@ -49,6 +49,7 @@ def _speak(settings, ultron, reply, quiet: bool) -> None:  # type: ignore[no-unt
     prof = ultron.profile()
     clip = voice_from_settings(settings).speak(
         reply.speech, voice_id=prof.fish_voice_id or settings.fish_voice_id,
+        elevenlabs_voice_id=prof.elevenlabs_voice_id or settings.elevenlabs_voice_id,
         say_voice=prof.say_voice or settings.say_voice)
     _play(clip.audio, clip.mime)
 
@@ -177,11 +178,13 @@ def cmd_say(args) -> int:  # type: ignore[no-untyped-def]
 
     settings = load_settings()
     prof = load_profile(settings.voice_profile_path)
-    t = voice_tags.parse_reply(" ".join(args.text) or "[calm] I am awake. [break] You may begin.")
+    t = voice_tags.parse_reply(" ".join(args.text) or "[calm] I am awake. [short pause] You may begin.")
     clip = voice_from_settings(settings).speak(
         t.speech, voice_id=prof.fish_voice_id or settings.fish_voice_id,
+        elevenlabs_voice_id=prof.elevenlabs_voice_id or settings.elevenlabs_voice_id,
         say_voice=prof.say_voice or settings.say_voice)
-    print(f"voice: {clip.engine}  text sent: {t.speech}")
+    sent = voice_tags.for_engine(t.speech, clip.engine) if clip.engine in voice_tags.ENGINES else t.display
+    print(f"voice: {clip.engine}  text sent: {sent}")
     _play(clip.audio, clip.mime)
     return 0
 
@@ -223,12 +226,28 @@ def cmd_doctor(args) -> int:  # type: ignore[no-untyped-def]
     prof = load_profile(s.voice_profile_path)
     line(s.voice_profile_path.exists(), f"Voice profile: {s.voice_profile_path.name} ({prof.name})",
          "ULTRON_VOICE_PROFILE in .env points at a file that doesn't exist.")
-    if s.fish_api_key and (s.fish_voice_id or prof.fish_voice_id):
-        info(f"Voice: Fish Audio, model {s.fish_model}")
-    elif s.fish_api_key:
-        line(False, "Fish Audio voice id", "Pick a voice in the Fish Audio library and put its id in FISH_VOICE_ID.")
+    engine = s.voice_engine
+    eleven_id = s.elevenlabs_voice_id or prof.elevenlabs_voice_id
+    fish_id = s.fish_voice_id or prof.fish_voice_id
+    if s.voice_engine_choice not in ("auto", engine):
+        line(False, f"Voice engine '{s.voice_engine_choice}' (ULTRON_VOICE_ENGINE)",
+             f"Its API key isn't in .env, so Ultron uses {engine} instead.")
+    if engine == "elevenlabs":
+        if eleven_id:
+            info(f"Voice: ElevenLabs, model {s.elevenlabs_model}"
+                 + (" (Fish Audio is the backup)" if s.fish_api_key else "")
+                 + " (macOS 'say' when offline)")
+        else:
+            line(False, "ElevenLabs voice id", "Pick a voice in the ElevenLabs Voice Library and put its "
+                 "voice ID in ELEVENLABS_VOICE_ID (or elevenlabs_voice_id: in the voice profile).")
+    elif engine == "fish":
+        if fish_id:
+            info(f"Voice: Fish Audio, model {s.fish_model} (macOS 'say' when offline)")
+        else:
+            line(False, "Fish Audio voice id", "Pick a voice in the Fish Audio library and put its id in FISH_VOICE_ID.")
     else:
-        info(f"Voice: macOS 'say' ({s.say_voice}). Add FISH_API_KEY + FISH_VOICE_ID for the real Ultron voice.")
+        info(f"Voice: macOS 'say' ({s.say_voice}). Add ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID for the "
+             "real Ultron voice (or any voice AI tool, like Fish Audio: FISH_API_KEY + FISH_VOICE_ID).")
     whisper_dir = s.root / ".local" / "whisper"
     line(whisper_dir.exists() and any(whisper_dir.iterdir()), f"Local speech-to-text model ({s.whisper_model})",
          "Run: bash scripts/get_model.sh   (downloads it once, about 140 MB)")

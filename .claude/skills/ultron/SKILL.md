@@ -49,8 +49,13 @@ Or run them all with `bash scripts/install.sh` (same steps; run it in the backgr
 Open `.env` and explain each optional line:
 - `NVIDIA_API_KEY`: build.nvidia.com > search Nemotron > Get API Key. Free with usage limits.
   Empty = everything stays on the Mac.
-- `FISH_API_KEY` + `FISH_VOICE_ID`: fish.audio API key, and the id of a deep robotic voice
-  from the Fish Audio library (not a clone of a real actor). Empty = the free macOS voice.
+- `ELEVENLABS_API_KEY` + `ELEVENLABS_VOICE_ID`: Ultron's voice (ElevenLabs). elevenlabs.io > sign up >
+  Developers > API keys > Create API key. Then Voice Library > pick a deep robotic voice (not a
+  clone of a real actor) > add it > copy its voice ID. `ELEVENLABS_MODEL=eleven_v4` reads the
+  emotion tags. Empty = the free macOS voice.
+- Or any voice AI tool, like Fish Audio: `FISH_API_KEY` + `FISH_VOICE_ID` (fish.audio API key and
+  a library voice id). With both keys ElevenLabs speaks first and Fish is the backup;
+  `ULTRON_VOICE_ENGINE=fish` makes Fish speak first.
 - `GMAIL_ADDRESS` + `GMAIL_APP_PASSWORD`: a Google app password, never the real password.
 - `GOOGLE_CALENDAR_ICS`: Google Calendar > Settings > Integrate calendar > secret iCal address.
 Wait until they say they've saved it.

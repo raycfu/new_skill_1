@@ -40,12 +40,13 @@ RISKY = ("shut down", "restart", "empty trash", "delete", "do shell script", "rm
 
 SECRETS = {
     "NVIDIA_API_KEY": "nvapi-SECRET-nvidia-123456",
+    "ELEVENLABS_API_KEY": "sk_SECRET-eleven-246810",
     "FISH_API_KEY": "fish-SECRET-987654",
     "GMAIL_ADDRESS": "ray@example.com",
     "GMAIL_APP_PASSWORD": "abcd efgh ijkl mnop",
     "GOOGLE_CALENDAR_ICS": "https://calendar.google.com/calendar/ical/private-SECRETCAL/basic.ics",
 }
-SECRET_VALUES = ["nvapi-SECRET-nvidia-123456", "fish-SECRET-987654", "abcdefghijklmnop",
+SECRET_VALUES = ["nvapi-SECRET-nvidia-123456", "sk_SECRET-eleven-246810", "fish-SECRET-987654", "abcdefghijklmnop",
                  "abcd efgh ijkl mnop", "private-SECRETCAL"]
 
 
@@ -307,9 +308,10 @@ def test_keys_never_reach_prompts_face_logs_or_data(secret_settings, now, caplog
 def test_mac_tools_do_not_inherit_keys(monkeypatch):
     seen = {}
     monkeypatch.setenv("NIM_API_KEY", "nvapi-SECRET")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_SECRET")
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: seen.update(kw) or subprocess.CompletedProcess(cmd, 0, "", ""))
     mac_mod._real_runner(["true"])
-    assert "NIM_API_KEY" not in seen["env"]
+    assert "NIM_API_KEY" not in seen["env"] and "ELEVENLABS_API_KEY" not in seen["env"]
 
 
 def test_env_is_git_ignored():

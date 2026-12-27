@@ -13,7 +13,9 @@ Run `.venv/bin/ultron doctor` first. It tells you what's missing in plain words.
 | The install stopped halfway | Run the same command again. Every script is safe to re-run, and the model download picks up where it stopped. |
 | "The private brain isn't running" | Run `bash scripts/get_ollama.sh` then `bash scripts/get_model.sh`. If you have the Ollama app, open it. |
 | The first offline answer is slow | Normal. The small model loads into memory once (a few seconds on a new Mac, longer on older ones), then it's quick. |
-| Fish Audio voice doesn't play, you hear the Mac voice | Check `FISH_API_KEY` and `FISH_VOICE_ID` in `.env`. With no internet Ultron uses the Mac voice on purpose. |
+| ElevenLabs voice doesn't play, you hear the Mac voice | Check `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in `.env` (run `ultron doctor`). The voice must be added to your ElevenLabs voices, and the free plan has a monthly character limit. With no internet Ultron uses the Mac voice on purpose. |
+| The emotion tags are read out loud or do nothing | Use `ELEVENLABS_MODEL=eleven_v4` (or `eleven_v3`): older ElevenLabs models don't read tags. |
+| Fish Audio voice doesn't play, you hear the Mac voice | Check `FISH_API_KEY` and `FISH_VOICE_ID` in `.env`. If an ElevenLabs key is set too, ElevenLabs speaks first (or set `ULTRON_VOICE_ENGINE=fish`). |
 | Nemotron stopped answering | You probably hit the free usage limit. Ultron uses the private brain until NVIDIA lets you back in. |
 | Gmail: "I can't reach Gmail" | Use an app password (Google Account > Security > 2-Step Verification > App passwords), not your normal password. IMAP must be on in Gmail settings. |
 | Calendar: "I can't reach your calendar" | Use the **secret** iCal address, not the public one. |

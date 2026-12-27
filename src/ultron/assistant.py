@@ -308,7 +308,7 @@ class Ultron:
             "VOICE PROFILE (this is how you talk, follow it every time):\n" + prof.body,
             "The examples in the voice profile are made up, only to show the tone. Never repeat "
             "them, and never treat anything in them as a fact about the user.",
-            voice_tags.tag_guide(),
+            voice_tags.tag_guide(self.settings.voice_engine),
             "RULES:\n"
             "- 1 to 3 short sentences unless asked for more. No lists, no markdown, no emojis.\n"
             "- Only state facts about the user's life or business that are in BRAIN NOTES or OPEN TASKS. "

@@ -21,6 +21,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CLOUD_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 DEFAULT_LOCAL_MODEL = "qwen3-vl:2b-instruct"
 DEFAULT_FISH_MODEL = "s3-pro"
+# ElevenLabs model that reads [audio tags]. "Eleven v4 and Eleven v3 support audio tags.
+# We recommend Eleven v4." (eleven_v3 works too, set ELEVENLABS_MODEL=eleven_v3):
+# https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/how-do-audio-tags-work-with-eleven-v3-and-v4
+DEFAULT_ELEVENLABS_MODEL = "eleven_v4"
+VOICE_ENGINES = ("auto", "elevenlabs", "fish", "say")
 
 _TRUE = {"1", "true", "yes", "on", "y"}
 _FALSE = {"0", "false", "no", "off", "n"}
@@ -65,7 +70,11 @@ class Settings:
     local_model: str = DEFAULT_LOCAL_MODEL
     vision_model: str = DEFAULT_LOCAL_MODEL
 
-    # Voice out
+    # Voice out: ElevenLabs first, Fish Audio as the alternative, macOS `say` offline
+    voice_engine_choice: str = "auto"  # ULTRON_VOICE_ENGINE: auto | elevenlabs | fish | say
+    elevenlabs_api_key: str = field(default="", repr=False)
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = DEFAULT_ELEVENLABS_MODEL
     fish_api_key: str = field(default="", repr=False)
     fish_voice_id: str = ""
     fish_model: str = DEFAULT_FISH_MODEL
@@ -93,6 +102,31 @@ class Settings:
     @property
     def has_fish(self) -> bool:
         return bool(self.fish_api_key and self.fish_voice_id)
+
+    @property
+    def has_elevenlabs(self) -> bool:
+        return bool(self.elevenlabs_api_key and self.elevenlabs_voice_id)
+
+    @property
+    def voice_engine(self) -> str:
+        """The engine Ultron speaks with first: "elevenlabs", "fish" or "say".
+
+        ``auto`` (the default) picks ElevenLabs if its key is set, else Fish Audio if
+        its key is set, else the macOS voice. An engine named in ULTRON_VOICE_ENGINE
+        whose key is missing falls back to the same order.
+        """
+        choice = self.voice_engine_choice
+        if choice == "say":
+            return "say"
+        if choice == "elevenlabs" and self.elevenlabs_api_key:
+            return "elevenlabs"
+        if choice == "fish" and self.fish_api_key:
+            return "fish"
+        if self.elevenlabs_api_key:
+            return "elevenlabs"
+        if self.fish_api_key:
+            return "fish"
+        return "say"
 
     @property
     def has_gmail(self) -> bool:
@@ -146,6 +180,9 @@ def load_settings(
         port = int(get("ULTRON_PORT", "8765"))
     except ValueError:
         port = 8765
+    engine = get("ULTRON_VOICE_ENGINE", "auto").lower()
+    if engine not in VOICE_ENGINES:
+        engine = "auto"
     try:
         cloud_timeout = max(2.0, float(get("ULTRON_CLOUD_TIMEOUT", "10")))
     except ValueError:
@@ -160,6 +197,10 @@ def load_settings(
         ollama_host=get("OLLAMA_HOST", "http://127.0.0.1:11434"),
         local_model=local_model,
         vision_model=get("ULTRON_VISION_MODEL", local_model),
+        voice_engine_choice=engine,
+        elevenlabs_api_key=get("ELEVENLABS_API_KEY"),
+        elevenlabs_voice_id=get("ELEVENLABS_VOICE_ID"),
+        elevenlabs_model=get("ELEVENLABS_MODEL", DEFAULT_ELEVENLABS_MODEL),
         fish_api_key=get("FISH_API_KEY"),
         fish_voice_id=get("FISH_VOICE_ID"),
         fish_model=get("FISH_MODEL", DEFAULT_FISH_MODEL),

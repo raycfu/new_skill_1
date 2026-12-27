@@ -34,7 +34,7 @@ step by step (the skill lives in `.claude/skills/ultron/SKILL.md`).
 | Part | What it is | Where it lives |
 |---|---|---|
 | **Face** | HD chrome face with red light breathing through the seams (one image you can swap), floats on your desktop, eyes follow your mouse, glows when it talks, gets angry | `face/` |
-| **Voice** | Say "Ultron". Your voice turns into text on your Mac. It answers in a Fish Audio voice (or the free Mac voice) | `src/ultron/ears.py`, `tts.py`, `voice_profile.md` |
+| **Voice** | Say "Ultron". Your voice turns into text on your Mac. It answers in an ElevenLabs voice (or any voice AI tool, like Fish Audio, or the free Mac voice) | `src/ultron/ears.py`, `tts.py`, `voice_profile.md` |
 | **Hands** | Opens apps, volume, music, reminders, reads your screen, Gmail, Google Calendar. Always asks before risky stuff | `src/ultron/commands.py`, `mac.py`, `gmail.py` |
 | **Brain** | Two brains (fast cloud + private local), plus your business notes sorted into departments | `src/ultron/brains.py`, `memory.py`, `data/brain/` |
 | **Attitude** | Morning brief, a nag list of everything you ignored, and a feedback loop | `src/ultron/brief.py`, `nag.py`, `feedback.py` |
@@ -78,10 +78,16 @@ this on your work computer. These projects are young and change almost every day
 
 ## Make it yours
 
-- **Voice:** pick a deep robotic voice in the Fish Audio library (not a clone of a real actor),
-  put the key and voice id in `.env`. Then edit **[voice_profile.md](voice_profile.md)**: it's
-  how Ultron talks, and the brain reads it every single turn to add emotion tags like
-  `[sarcastic]`, `[whispering]`, `[break]` before the text goes to Fish Audio.
+- **Voice:** Ultron speaks with **ElevenLabs**. Sign up at elevenlabs.io, make an API key
+  (Developers > API keys), pick a deep robotic voice in the Voice Library (not a clone of a
+  real actor) and put the key and its voice ID in `.env`. Then edit
+  **[voice_profile.md](voice_profile.md)**: it's how Ultron talks, and the brain reads it every
+  single turn to add emotion tags like `[sarcastic]`, `[whispers]`, `[sighs]` before the text
+  goes to ElevenLabs (model `eleven_v4`, which reads those tags).
+- **Any voice AI tool works.** Prefer Fish Audio? Put `FISH_API_KEY` + `FISH_VOICE_ID` in
+  `.env` instead; Ultron converts the tags for it. With both keys, ElevenLabs speaks first and
+  Fish takes over if it fails. No key or no internet: the free Mac voice.
+  `ULTRON_VOICE_ENGINE=auto|elevenlabs|fish|say` picks one by hand.
 - **Jarvis instead?** One line in `.env`: `ULTRON_VOICE_PROFILE=ultron_jarvis_profile.md`.
   Polite voice, polite words, blue face.
 - **Face:** **[FACE_PROMPT.md](FACE_PROMPT.md)** has the prompt to rebuild or restyle it.
@@ -94,8 +100,8 @@ this on your work computer. These projects are young and change almost every day
 - Stays on your Mac: your voice (wake word + speech-to-text), your screenshots, your brain
   files, your tasks and feedback, and every answer from the private brain.
 - Leaves your Mac: the text of your question (plus the brain notes it needs) when the fast
-  brain answers; the text Ultron speaks when Fish Audio is on; email and calendar traffic with
-  Google. Don't want that? Leave the NVIDIA and Fish keys empty.
+  brain answers; the text Ultron speaks when ElevenLabs (or Fish Audio) is on; email and calendar traffic with
+  Google. Don't want that? Leave the NVIDIA and voice keys empty.
 - Keys live only in `.env` (git-ignored). Ultron never prints or logs them.
 - The server only listens on `127.0.0.1` and needs a secret session token, so websites in your
   browser can't talk to it.
@@ -108,13 +114,13 @@ this on your work computer. These projects are young and change almost every day
 .venv/bin/ultron brief           # the morning brief in the terminal
 .venv/bin/ultron tasks           # the nag list
 .venv/bin/ultron brain show      # what Ultron knows, per department
-.venv/bin/ultron say "[calm] Test. [break] Done."   # test the voice
+.venv/bin/ultron say "[calm] Test. [short pause] Done."   # test the voice
 cd face && npm start             # start the face (or double-click "Start Ultron.command")
 ```
 
 ## Tests
 
-No keys and no internet needed (the cloud brain, Fish Audio, Gmail and Calendar are faked):
+No keys and no internet needed (the cloud brain, ElevenLabs, Fish Audio, Gmail and Calendar are faked):
 
 ```bash
 .venv/bin/python -m pytest -q
